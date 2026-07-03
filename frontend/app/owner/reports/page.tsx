@@ -75,7 +75,7 @@ export default function Page() {
       });
       setReport(data);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Gagal memuat laporan owner.');
+      setError(loadError instanceof Error ? loadError.message : 'Laporan keuangan belum dapat dimuat.');
     } finally {
       setLoading(false);
     }
@@ -118,9 +118,9 @@ export default function Page() {
   return (
     <OwnerPage>
       <OwnerPageHeader
-        eyebrow="Financial Intelligence"
+        eyebrow="Ringkasan Keuangan"
         title="Laporan Keuangan"
-        description="Laporan real-time pendapatan, pengeluaran, laba bersih, occupancy, dan renewal."
+        description="Laporan pendapatan, pengeluaran, laba bersih, tingkat keterisian, dan perpanjangan sewa."
         actions={(
           <div className="flex flex-wrap gap-3">
             <OwnerSelect value={month} onChange={setMonth} ariaLabel="Filter bulan">
@@ -131,7 +131,7 @@ export default function Page() {
             </OwnerSelect>
             <OwnerButton onClick={() => void exportPdf()} variant="secondary" disabled={loading || exporting}>
               <FileDown size={17} />
-              {exporting ? 'Menyiapkan PDF...' : 'Export PDF'}
+              {exporting ? 'Menyiapkan PDF...' : 'Unduh PDF'}
             </OwnerButton>
             <OwnerButton onClick={() => void load()} disabled={loading}><RefreshCw size={17} />Segarkan</OwnerButton>
           </div>
@@ -147,45 +147,45 @@ export default function Page() {
       />
 
       {loading && !report ? (
-        <LoadingPanel label="Menghitung laporan dari database..." />
+        <LoadingPanel label="Menghitung laporan terbaru..." />
       ) : error && !report ? (
         <ErrorPanel message={error} onRetry={() => void load()} />
       ) : report ? (
         <div className="space-y-8">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <MetricCard label="Total Revenue" value={rupiahCompact(report.summary.total_revenue)} icon={CircleDollarSign} tone="green" />
+            <MetricCard label="Total Pendapatan" value={rupiahCompact(report.summary.total_revenue)} icon={CircleDollarSign} tone="green" />
             <MetricCard label="Total Pengeluaran" value={rupiahCompact(report.summary.total_expense)} icon={WalletCards} tone="red" />
             <MetricCard label="Laba Bersih" value={rupiahCompact(report.summary.net_profit)} icon={TrendingUp} tone={report.summary.net_profit >= 0 ? 'blue' : 'red'} />
-            <MetricCard label="Revenue Initial" value={rupiahCompact(report.summary.initial_revenue)} icon={TrendingUp} tone="blue" />
-            <MetricCard label="Revenue Renewal" value={rupiahCompact(report.summary.renewal_revenue)} icon={RotateCw} tone="purple" />
-            <MetricCard label="Average / Room" value={rupiahCompact(report.summary.average_revenue_per_room)} icon={Building2} tone="amber" />
+            <MetricCard label="Pendapatan Sewa Awal" value={rupiahCompact(report.summary.initial_revenue)} icon={TrendingUp} tone="blue" />
+            <MetricCard label="Pendapatan Perpanjangan" value={rupiahCompact(report.summary.renewal_revenue)} icon={RotateCw} tone="purple" />
+            <MetricCard label="Rata-rata per Kamar" value={rupiahCompact(report.summary.average_revenue_per_room)} icon={Building2} tone="amber" />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <MetricCard label="Occupancy Rate" value={`${report.summary.occupancy_rate}%`} icon={DoorOpen} tone="green" />
-            <MetricCard label="Tenant Aktif" value={report.summary.active_tenants} icon={UsersRound} tone="blue" />
-            <MetricCard label="Renewal Rate" value={`${report.summary.renewal_rate}%`} icon={RefreshCw} tone="purple" />
+            <MetricCard label="Tingkat Keterisian" value={`${report.summary.occupancy_rate}%`} icon={DoorOpen} tone="green" />
+            <MetricCard label="Penyewa Aktif" value={report.summary.active_tenants} icon={UsersRound} tone="blue" />
+            <MetricCard label="Tingkat Perpanjangan" value={`${report.summary.renewal_rate}%`} icon={RefreshCw} tone="purple" />
           </div>
 
           <OwnerCard>
-            <SectionHeader title="Monthly Financial Trend" description="Initial rent, renewal, dan pengeluaran per bulan dalam tahun terpilih." />
+            <SectionHeader title="Tren Keuangan Bulanan" description="Sewa awal, perpanjangan, dan pengeluaran per bulan dalam tahun terpilih." />
             <div className="overflow-x-auto">
               <div className="flex min-w-[760px] items-end gap-3 border-b border-[#d8e3fb] px-2 pt-8">
                 {report.monthly_trend.map((item) => (
                   <div key={item.month} className="flex min-w-0 flex-1 flex-col items-center">
                     <div className="flex h-64 w-full items-end justify-center gap-1">
                       <div
-                        title={`Initial ${rupiah(item.initial_revenue)}`}
+                        title={`Sewa awal ${rupiah(item.initial_revenue)}`}
                         className="w-5 rounded-t-md bg-[#006e2f]"
                         style={{ height: `${item.initial_revenue > 0 ? Math.max(2, (item.initial_revenue / maxFinancialValue) * 100) : 0}%` }}
                       />
                       <div
-                        title={`Renewal ${rupiah(item.renewal_revenue)}`}
+                        title={`Perpanjangan ${rupiah(item.renewal_revenue)}`}
                         className="w-5 rounded-t-md bg-[#8b5cf6]"
                         style={{ height: `${item.renewal_revenue > 0 ? Math.max(2, (item.renewal_revenue / maxFinancialValue) * 100) : 0}%` }}
                       />
                       <div
-                        title={`Expense ${rupiah(item.expense)}`}
+                        title={`Pengeluaran ${rupiah(item.expense)}`}
                         className="w-5 rounded-t-md bg-red-500"
                         style={{ height: `${item.expense > 0 ? Math.max(2, (item.expense / maxFinancialValue) * 100) : 0}%` }}
                       />
@@ -197,18 +197,18 @@ export default function Page() {
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-5 text-sm">
-              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-[#006e2f]" />Initial rent</span>
-              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-[#8b5cf6]" />Renewal</span>
-              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-red-500" />Expense</span>
-              <span className="text-[#3d4a3d]">Persentase di bawah bulan = occupancy rate</span>
+              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-[#006e2f]" />Sewa awal</span>
+              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-[#8b5cf6]" />Perpanjangan</span>
+              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-red-500" />Pengeluaran</span>
+              <span className="text-[#3d4a3d]">Persentase di bawah bulan = tingkat keterisian</span>
             </div>
           </OwnerCard>
 
           <div className="grid gap-8 xl:grid-cols-[1.05fr_0.95fr]">
             <OwnerCard>
-              <SectionHeader title="Revenue per Cabang" description="Revenue dan occupancy dibandingkan per lokasi." />
+              <SectionHeader title="Pendapatan per Cabang" description="Pendapatan dan tingkat keterisian dibandingkan per lokasi." />
               {report.revenue_per_branch.length === 0 ? (
-                <EmptyPanel title="Belum ada cabang" description="Data cabang akan tampil setelah kamar dan transaksi tersedia." />
+                <EmptyPanel title="Belum ada cabang" description="Data cabang akan tampil setelah kamar dan pembayaran tersedia." />
               ) : (
                 <div className="grid gap-4">
                   {report.revenue_per_branch.map((item) => (
@@ -220,14 +220,14 @@ export default function Page() {
                         </div>
                         <div className="text-right">
                           <p className="text-lg font-bold text-[#006e2f]">{rupiah(item.revenue)}</p>
-                          <p className="mt-1 text-sm font-semibold text-red-700">Expense {rupiah(item.expense)}</p>
+                          <p className="mt-1 text-sm font-semibold text-red-700">Pengeluaran {rupiah(item.expense)}</p>
                           <p className="mt-1 text-sm font-bold">Laba {rupiah(item.net_profit)}</p>
                         </div>
                       </div>
                       <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#e7eeff]">
                         <div className="h-full bg-[#006e2f]" style={{ width: `${item.occupancy_rate}%` }} />
                       </div>
-                      <p className="mt-2 text-right text-sm font-semibold">{item.occupancy_rate}% occupancy</p>
+                      <p className="mt-2 text-right text-sm font-semibold">{item.occupancy_rate}% terisi</p>
                     </div>
                   ))}
                 </div>
@@ -235,7 +235,7 @@ export default function Page() {
             </OwnerCard>
 
             <OwnerCard>
-              <SectionHeader title="Revenue vs Occupancy" description="Korelasi performa unit dan pendapatan bulanan." />
+              <SectionHeader title="Pendapatan vs Keterisian" description="Hubungan keterisian kamar dan pendapatan bulanan." />
               <div className="grid gap-3">
                 {report.monthly_trend.filter((item) => item.revenue > 0 || item.occupied_units > 0).map((item) => (
                   <div key={item.month} className="grid grid-cols-[52px_minmax(0,1fr)_120px] items-center gap-3">
@@ -264,7 +264,7 @@ export default function Page() {
                           <Tags size={18} className="text-[#006e2f]" />
                           <div>
                             <p className="font-semibold">{item.category}</p>
-                            <p className="mt-1 text-sm text-[#3d4a3d]">{item.transactions} transaksi · {item.percentage}%</p>
+                            <p className="mt-1 text-sm text-[#3d4a3d]">{item.transactions} catatan · {item.percentage}%</p>
                           </div>
                         </div>
                         <p className="font-bold text-red-700">{rupiah(item.amount)}</p>
@@ -285,7 +285,7 @@ export default function Page() {
                     <div key={item.id} className="flex items-center justify-between gap-4 rounded-xl border border-[#e7eeff] bg-[#f9f9ff] p-4">
                       <div>
                         <p className="font-semibold">{item.branch_name}</p>
-                        <p className="mt-1 text-sm text-[#3d4a3d]">{item.transactions} transaksi</p>
+                        <p className="mt-1 text-sm text-[#3d4a3d]">{item.transactions} catatan</p>
                       </div>
                       <p className="font-bold text-red-700">{rupiah(item.amount)}</p>
                     </div>
@@ -296,16 +296,16 @@ export default function Page() {
           </div>
 
           <OwnerCard>
-            <SectionHeader title="Transaksi Terbaru" description="Transaksi sukses pada periode laporan." />
+            <SectionHeader title="Pembayaran Terbaru" description="Pembayaran berhasil pada periode laporan." />
             {report.recent_transactions.length === 0 ? (
-              <EmptyPanel title="Belum ada transaksi" description="Tidak ada transaksi sukses pada filter periode ini." />
+              <EmptyPanel title="Belum ada pembayaran" description="Tidak ada pembayaran berhasil pada filter periode ini." />
             ) : (
               <div className="grid gap-3">
                 {report.recent_transactions.map((payment) => (
                   <div key={payment.id} className="grid gap-3 rounded-xl border border-[#e7eeff] bg-[#f9f9ff] p-4 md:grid-cols-[minmax(0,1fr)_160px_160px] md:items-center">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <StatusPill label={payment.payment_category === 'renewal' ? 'Renewal' : 'Initial Rent'} tone={payment.payment_category === 'renewal' ? 'purple' : 'blue'} />
+                        <StatusPill label={payment.payment_category === 'renewal' ? 'Perpanjangan' : 'Sewa Awal'} tone={payment.payment_category === 'renewal' ? 'purple' : 'blue'} />
                         <PaymentStatusPill status={payment.transaction_status} />
                       </div>
                       <p className="mt-2 text-base font-semibold">{payment.tenant?.full_name || payment.tenant?.email || 'Penyewa'} · {payment.room?.room_name || '-'}</p>

@@ -230,7 +230,7 @@ const QUICK_ACTIONS = [
     bg: 'bg-secondary-container-30',
     color: 'text-secondary',
     title: 'Riwayat',
-    desc: 'Lihat transaksi lama',
+    desc: 'Lihat pembayaran sebelumnya',
     href: '/tenant/riwayat',
   },
   {
@@ -1238,7 +1238,7 @@ export default function Page() {
 
         {/* Footer */}
         <footer className="mt-16 pb-8 flex flex-col items-center gap-4 text-slate-500 text-xs">
-          <p>© 2026 KosHandayani. Digital Concierge Property Management.</p>
+          <p>© 2026 KosHandayani. Pengelolaan kos digital.</p>
           <div className="flex flex-wrap justify-center gap-6">
             <span>Tentang Kami</span>
             <span>Syarat &amp; Ketentuan</span>

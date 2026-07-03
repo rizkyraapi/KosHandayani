@@ -3,6 +3,7 @@
 import {
   BarChart3,
   BedDouble,
+  Building2,
   ClipboardList,
   CircleHelp,
   Home,
@@ -38,6 +39,7 @@ export const tenantNavItems: AppNavItem[] = [
 
 export const ownerNavItems: AppNavItem[] = [
   { labelKey: 'common.dashboard', href: '/owner/dashboard', icon: LayoutDashboard, exact: true },
+  { labelKey: 'nav.ownerBranches', href: '/owner/branches', icon: Building2 },
   { labelKey: 'nav.ownerRooms', href: '/owner/rooms', icon: BedDouble },
   { labelKey: 'common.rentalApplications', href: '/owner/rental-applications', icon: ClipboardList },
   { labelKey: 'common.activeTenants', href: '/owner/tenants', icon: UsersRound },

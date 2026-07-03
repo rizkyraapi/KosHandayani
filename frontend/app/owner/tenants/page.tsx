@@ -59,7 +59,7 @@ export default function Page() {
       setError('');
       setTenants(await getOwnerTenants(branchScope));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Gagal memuat lifecycle tenant.');
+      setError(loadError instanceof Error ? loadError.message : 'Data penyewa aktif belum dapat dimuat.');
     } finally {
       setLoading(false);
     }
@@ -94,9 +94,9 @@ export default function Page() {
   return (
     <OwnerPage>
       <OwnerPageHeader
-        eyebrow="Tenant Lifecycle"
+        eyebrow="Masa Sewa"
         title="Penyewa Aktif"
-        description="Monitoring masa sewa, sisa hari, reminder, serta status perpanjangan seluruh tenant aktif."
+        description="Pantau masa sewa, sisa hari, pengingat, dan status perpanjangan seluruh penyewa aktif."
         actions={<OwnerButton onClick={() => void load()}><RefreshCw size={17} />Segarkan</OwnerButton>}
       />
 
@@ -109,29 +109,29 @@ export default function Page() {
       />
 
       <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Tenant Aktif" value={counts.active} icon={UsersRound} tone="green" />
+        <MetricCard label="Penyewa Aktif" value={counts.active} icon={UsersRound} tone="green" />
         <MetricCard label="H-30" value={counts.h30} icon={Clock3} tone="amber" />
         <MetricCard label="H-7" value={counts.h7} icon={AlertTriangle} tone="orange" />
-        <MetricCard label="Kritis / Overdue" value={counts.critical} icon={CalendarDays} tone="red" />
+        <MetricCard label="Segera Berakhir / Terlambat" value={counts.critical} icon={CalendarDays} tone="red" />
       </div>
 
       <OwnerCard>
         <SectionHeader
-          title="Tenant Lifecycle Monitoring"
-          description={`${filtered.length} tenant ditampilkan berdasarkan occupancy aktif.`}
+          title="Pantauan Masa Sewa"
+          description={`${filtered.length} penyewa ditampilkan berdasarkan kamar yang sedang dihuni.`}
           action={(
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-3 text-[#6d7b6c]" size={17} />
-                <OwnerInput value={search} onChange={setSearch} placeholder="Cari tenant atau kamar..." className="w-full pl-10 sm:w-64" />
+                <OwnerInput value={search} onChange={setSearch} placeholder="Cari penyewa atau kamar..." className="w-full pl-10 sm:w-64" />
               </div>
-              <OwnerSelect value={status} onChange={setStatus} ariaLabel="Filter lifecycle tenant">
-                <option value="all">Semua lifecycle</option>
+              <OwnerSelect value={status} onChange={setStatus} ariaLabel="Filter masa sewa penyewa">
+                <option value="all">Semua masa sewa</option>
                 <option value="active">Aktif</option>
                 <option value="h30">H-30</option>
                 <option value="h7">H-7</option>
                 <option value="h1">H-1</option>
-                <option value="overdue">Overdue</option>
+                <option value="overdue">Terlambat</option>
               </OwnerSelect>
             </div>
           )}
@@ -142,7 +142,7 @@ export default function Page() {
         ) : error && tenants.length === 0 ? (
           <ErrorPanel message={error} onRetry={() => void load()} />
         ) : filtered.length === 0 ? (
-          <EmptyPanel title="Tenant tidak ditemukan" description="Ubah pencarian atau filter lifecycle." />
+          <EmptyPanel title="Penyewa tidak ditemukan" description="Ubah pencarian atau filter masa sewa." />
         ) : (
           <div className="grid gap-4">
             {filtered.map((item) => (
@@ -152,7 +152,7 @@ export default function Page() {
                     <div className="mb-3 flex flex-wrap items-center gap-2">
                       <LifecyclePill status={item.lifecycle_status} label={item.lifecycle_label} />
                       <StatusPill
-                        label={`Renewal ${item.renewal_status.label}`}
+                        label={`Perpanjangan ${item.renewal_status.label}`}
                         tone={item.renewal_status.key === 'successful' ? 'green' : item.renewal_status.key === 'failed' ? 'red' : item.renewal_status.key === 'pending' ? 'amber' : 'slate'}
                       />
                     </div>
@@ -166,11 +166,11 @@ export default function Page() {
                       <div><p className="text-[#3d4a3d]">Mulai sewa</p><p className="mt-1 text-base font-semibold">{date(item.start_date)}</p></div>
                       <div><p className="text-[#3d4a3d]">Akhir sewa</p><p className="mt-1 text-base font-semibold">{date(item.end_date)}</p></div>
                       <div><p className="text-[#3d4a3d]">Sisa hari</p><p className="mt-1 text-base font-semibold">{remainingLabel(item.days_remaining)}</p></div>
-                      <div><p className="text-[#3d4a3d]">Reminder terakhir</p><p className="mt-1 text-base font-semibold">{item.latest_reminder?.reminder_type || '-'}</p></div>
+                      <div><p className="text-[#3d4a3d]">Pengingat terakhir</p><p className="mt-1 text-base font-semibold">{item.latest_reminder?.reminder_type || '-'}</p></div>
                     </div>
                     <div className="mt-5">
                       <div className="mb-2 flex justify-between text-sm font-semibold">
-                        <span>Progress masa sewa</span>
+                        <span>Perkembangan masa sewa</span>
                         <span className="text-[#006e2f]">{item.lease_progress}%</span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-[#e7eeff]">
@@ -181,13 +181,13 @@ export default function Page() {
 
                   <div className="grid gap-2">
                     <OwnerButton href={`/owner/tenants/${item.rental_application_id}`}>
-                      <Eye size={17} /> Detail tenant
+                      <Eye size={17} /> Detail penyewa
                     </OwnerButton>
                     <OwnerButton href={`/owner/payments?tenant=${item.user_id}`} variant="secondary">
                       <CreditCard size={17} /> Histori pembayaran
                     </OwnerButton>
                     <OwnerButton href={`/owner/payments?tenant=${item.user_id}&category=renewal`} variant="ghost">
-                      <RotateCw size={17} /> Histori renewal
+                      <RotateCw size={17} /> Riwayat perpanjangan
                     </OwnerButton>
                   </div>
                 </div>

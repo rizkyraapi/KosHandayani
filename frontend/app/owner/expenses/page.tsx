@@ -266,7 +266,7 @@ export default function Page() {
   return (
     <OwnerPage>
       <OwnerPageHeader
-        eyebrow="Expense Management"
+        eyebrow="Pengelolaan Pengeluaran"
         title="Pengeluaran"
         description="Catat biaya operasional per cabang dan pantau dampaknya terhadap laba bersih."
         actions={(
@@ -277,7 +277,7 @@ export default function Page() {
             </OwnerButton>
             <OwnerButton onClick={() => setShowForm((current) => !current)}>
               {showForm ? <X size={17} /> : <Plus size={17} />}
-              {showForm ? 'Tutup Form' : 'Tambah Pengeluaran'}
+              {showForm ? 'Tutup Formulir' : 'Tambah Pengeluaran'}
             </OwnerButton>
           </>
         )}
@@ -310,7 +310,7 @@ export default function Page() {
 
       {showForm && (
         <OwnerCard className="mb-8">
-          <SectionHeader title="Tambah Pengeluaran" description="Bukti transaksi dapat berupa JPG, PNG, WEBP, atau PDF maksimal 5 MB." />
+          <SectionHeader title="Tambah Pengeluaran" description="Bukti pengeluaran dapat berupa JPG, PNG, WEBP, atau PDF maksimal 5 MB." />
           <form onSubmit={submit} className="grid gap-5 lg:grid-cols-2">
             <label className="grid gap-2 text-sm font-bold text-[#3d4a3d]">
               Cabang
@@ -400,7 +400,7 @@ export default function Page() {
             </label>
 
             <label className="grid gap-2 text-sm font-bold text-[#3d4a3d] lg:col-span-2">
-              Upload Bukti (opsional)
+              Unggah Bukti (opsional)
               <input
                 key={receiptInputKey}
                 type="file"
@@ -450,7 +450,7 @@ export default function Page() {
         <div className="space-y-8">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard label="Total Pengeluaran Bulan Ini" value={rupiahCompact(overview.stats.total_expense)} icon={WalletCards} tone="red" />
-            <MetricCard label="Jumlah Transaksi" value={overview.stats.transaction_count} icon={ReceiptText} tone="blue" />
+            <MetricCard label="Jumlah Catatan" value={overview.stats.transaction_count} icon={ReceiptText} tone="blue" />
             <MetricCard
               label="Kategori Terbesar"
               value={overview.stats.largest_category?.category || '-'}
@@ -464,10 +464,10 @@ export default function Page() {
           <OwnerCard>
             <SectionHeader
               title="Detail Pengeluaran"
-              description={`${expenses.length} transaksi sesuai filter aktif.`}
+              description={`${expenses.length} catatan sesuai filter aktif.`}
             />
             {expenses.length === 0 ? (
-              <EmptyPanel title="Belum ada pengeluaran" description="Tambahkan transaksi baru atau ubah filter periode dan cabang." />
+              <EmptyPanel title="Belum ada pengeluaran" description="Tambahkan pengeluaran baru atau ubah filter periode dan cabang." />
             ) : (
               <div className="overflow-x-auto">
                 <table className="min-w-[860px] w-full border-collapse text-left">

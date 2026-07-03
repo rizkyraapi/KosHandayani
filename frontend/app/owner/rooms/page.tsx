@@ -63,11 +63,34 @@ function DeleteRoomDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  useEffect(() => {
+    if (!room || deleting) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onCancel();
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [deleting, onCancel, room]);
+
   if (!room) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111c2d]/45 px-4 py-8">
-      <div className="w-full max-w-lg rounded-3xl border border-white bg-white p-6 shadow-[0_24px_70px_rgba(17,28,45,0.22)]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#111c2d]/45 px-4 py-8"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (!deleting && event.target === event.currentTarget) onCancel();
+      }}
+    >
+      <section
+        className="w-full max-w-lg rounded-3xl border border-white bg-white p-6 shadow-[0_24px_70px_rgba(17,28,45,0.22)]"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-room-dialog-title"
+      >
         <div className="flex items-start justify-between gap-4">
           <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-700">
             <AlertTriangle size={24} />
@@ -82,7 +105,7 @@ function DeleteRoomDialog({
             <X size={18} />
           </button>
         </div>
-        <h2 className="mt-5 text-2xl font-bold tracking-[-0.03em] text-[#111c2d]">
+        <h2 id="delete-room-dialog-title" className="mt-5 text-2xl font-bold tracking-[-0.03em] text-[#111c2d]">
           Hapus {room.room_name}?
         </h2>
         <p className="mt-2 text-sm leading-6 text-[#3d4a3d]">
@@ -90,10 +113,10 @@ function DeleteRoomDialog({
         </p>
         <div className="mt-5 rounded-2xl bg-[#f9f9ff] p-4">
           <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#006e2f]">
-            Validasi sebelum hapus
+            Sebelum menghapus
           </p>
           <p className="mt-1 text-sm font-semibold text-[#111c2d]">
-            Jika kamar sudah memiliki occupancy atau riwayat pengajuan, backend akan menolak penghapusan dan sarankan ubah status menjadi maintenance.
+            Kamar yang sedang digunakan atau memiliki riwayat sewa tidak dapat dihapus. Jika ingin menonaktifkan kamar, ubah statusnya menjadi Perawatan.
           </p>
         </div>
         <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -105,7 +128,7 @@ function DeleteRoomDialog({
             {deleting ? 'Menghapus...' : 'Ya, hapus kamar'}
           </OwnerButton>
         </div>
-      </div>
+      </section>
     </div>
   );
 }
@@ -128,7 +151,7 @@ export default function Page() {
       setError('');
       setRooms(await getOwnerRoomsOverview(branchScope));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Gagal memuat monitoring kamar.');
+      setError(loadError instanceof Error ? loadError.message : 'Data kamar belum dapat dimuat.');
     } finally {
       setLoading(false);
     }
@@ -143,7 +166,7 @@ export default function Page() {
     setDeleteMessage('');
 
     if (room.occupancy) {
-      setDeleteError(`Kamar ${room.room_name} masih memiliki occupancy aktif. Akhiri masa sewa atau ubah status kamar menjadi maintenance, bukan menghapus data kamar.`);
+      setDeleteError(`Kamar ${room.room_name} masih digunakan. Akhiri masa sewa terlebih dahulu, atau ubah status kamar menjadi Perawatan.`);
       setRoomPendingDelete(null);
       return;
     }
@@ -164,7 +187,7 @@ export default function Page() {
       setRoomPendingDelete(null);
       void load();
     } catch (deleteFailure) {
-      setDeleteError(getAuthErrorMessage(deleteFailure, 'Kamar gagal dihapus. Pastikan kamar tidak memiliki occupancy atau riwayat sewa.'));
+      setDeleteError(getAuthErrorMessage(deleteFailure, 'Kamar tidak dapat dihapus karena masih digunakan atau memiliki riwayat sewa.'));
     } finally {
       setDeletingRoomId(null);
     }
@@ -200,9 +223,9 @@ export default function Page() {
   return (
     <OwnerPage>
       <OwnerPageHeader
-        eyebrow="Inventory & Occupancy"
+        eyebrow="Kamar & Penyewaan"
         title="Data Kamar"
-        description="Pantau unit, tenant aktif, akhir sewa, occupancy status, dan renewal status dalam satu tampilan."
+        description="Pantau unit, penyewa aktif, akhir sewa, status hunian, dan perpanjangan dalam satu tampilan."
         actions={(
           <>
             <OwnerButton onClick={() => void load()} variant="secondary">
@@ -243,29 +266,29 @@ export default function Page() {
       <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Total Unit" value={summary.total} icon={BedDouble} tone="blue" />
         <MetricCard label="Unit Terisi" value={summary.occupied} icon={Home} tone="green" />
-        <MetricCard label="Unit Kosong" value={summary.vacant} icon={DoorOpen} tone="amber" />
-        <MetricCard label="Maintenance" value={summary.maintenance} icon={Wrench} tone="red" />
+        <MetricCard label="Unit Tersedia" value={summary.vacant} icon={DoorOpen} tone="blue" />
+        <MetricCard label="Perawatan" value={summary.maintenance} icon={Wrench} tone="orange" />
       </div>
 
       <OwnerCard>
         <SectionHeader
-          title="Monitoring Unit"
+          title="Pantauan Unit"
           description={`${filtered.length} dari ${rooms.length} unit ditampilkan.`}
           action={(
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-3 text-[#6d7b6c]" size={17} />
-                <OwnerInput value={search} onChange={setSearch} placeholder="Cari kamar atau tenant..." className="w-full pl-10 sm:w-64" />
+                <OwnerInput value={search} onChange={setSearch} placeholder="Cari kamar atau penyewa..." className="w-full pl-10 sm:w-64" />
               </div>
               <OwnerSelect value={status} onChange={setStatus} ariaLabel="Filter status kamar">
                 <option value="all">Semua status</option>
                 <option value="occupied">Terisi</option>
-                <option value="vacant">Kosong</option>
-                <option value="maintenance">Maintenance</option>
+                <option value="vacant">Tersedia</option>
+                <option value="maintenance">Perawatan</option>
                 <option value="h30">H-30</option>
                 <option value="h7">H-7</option>
                 <option value="h1">H-1</option>
-                <option value="overdue">Overdue</option>
+                <option value="overdue">Terlambat</option>
               </OwnerSelect>
             </div>
           )}
@@ -303,14 +326,14 @@ export default function Page() {
                           <p className="mt-1 text-base font-semibold text-[#3d4a3d]">{rupiah(room.price)} / bulan</p>
                         </div>
                         <StatusPill
-                          label={room.room_status === 'maintenance' ? 'Maintenance' : occupancy ? 'Terisi' : 'Kosong'}
-                          tone={room.room_status === 'maintenance' ? 'red' : occupancy ? 'green' : 'amber'}
+                          label={room.room_status === 'maintenance' ? 'Perawatan' : occupancy ? 'Terisi' : 'Tersedia'}
+                          tone={room.room_status === 'maintenance' ? 'orange' : occupancy ? 'green' : 'blue'}
                         />
                       </div>
 
                       <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <div>
-                          <p className="text-sm text-[#3d4a3d]">Tenant aktif</p>
+                          <p className="text-sm text-[#3d4a3d]">Penyewa aktif</p>
                           <p className="mt-1 text-base font-semibold">{occupancy?.tenant?.full_name || '-'}</p>
                         </div>
                         <div>
@@ -318,11 +341,11 @@ export default function Page() {
                           <p className="mt-1 text-base font-semibold">{date(occupancy?.end_date)}</p>
                         </div>
                         <div>
-                          <p className="text-sm text-[#3d4a3d]">Occupancy</p>
-                          <div className="mt-1"><LifecyclePill status={occupancy?.lifecycle_status} label={occupancy?.lifecycle_label || 'Kosong'} /></div>
+                          <p className="text-sm text-[#3d4a3d]">Status sewa</p>
+                          <div className="mt-1"><LifecyclePill status={occupancy?.lifecycle_status} label={occupancy?.lifecycle_label || 'Tersedia'} /></div>
                         </div>
                         <div>
-                          <p className="text-sm text-[#3d4a3d]">Renewal</p>
+                          <p className="text-sm text-[#3d4a3d]">Perpanjangan</p>
                           <div className="mt-1">
                             <StatusPill
                               label={occupancy?.renewal_status.label || 'Belum Ada'}
@@ -353,7 +376,7 @@ export default function Page() {
                       {occupancy ? (
                         <OwnerButton href={`/owner/tenants/${occupancy.rental_application_id}`}>
                           <UserRound size={17} />
-                          Lihat tenant
+                          Lihat penyewa
                         </OwnerButton>
                       ) : (
                         <OwnerButton href="/owner/rental-applications" variant="ghost">

@@ -531,7 +531,7 @@ export default function Page() {
                 marginRight: 'auto',
               }}
             >
-              © 2026 KosHandayani. Digital Concierge Property Management.
+              © 2026 KosHandayani. Pengelolaan kos digital.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
               <LanguageSwitcher compact />

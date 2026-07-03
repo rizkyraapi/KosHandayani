@@ -250,7 +250,7 @@ class RoomController extends Controller
             return response()->json([
                 'message' => 'Kamar yang sudah memiliki riwayat sewa tidak dapat dihapus.',
                 'errors' => [
-                    'room' => ['Ubah status kamar menjadi maintenance untuk menonaktifkannya tanpa menghapus riwayat.'],
+                    'room' => ['Ubah status kamar menjadi perawatan untuk menonaktifkannya tanpa menghapus riwayat.'],
                 ],
             ], 422);
         }

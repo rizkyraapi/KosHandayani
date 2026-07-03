@@ -57,8 +57,8 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
 
     if (!ktpFile || !kkFile) {
       setErrors({
-        ...(!ktpFile ? { ktp_file: ['File KTP wajib diunggah.'] } : {}),
-        ...(!kkFile ? { kk_file: ['File KK wajib diunggah.'] } : {}),
+        ...(!ktpFile ? { ktp_file: ['Berkas KTP wajib diunggah.'] } : {}),
+        ...(!kkFile ? { kk_file: ['Berkas KK wajib diunggah.'] } : {}),
       });
       return;
     }
@@ -159,7 +159,7 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
       </div>
 
       <label style={{ display: 'grid', gap: 7, color: '#3d4a3d', fontWeight: 700, fontSize: 14 }}>
-        Upload KTP
+        Unggah KTP
         <input
           type="file"
           accept="image/*,application/pdf"
@@ -171,7 +171,7 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
       </label>
 
       <label style={{ display: 'grid', gap: 7, color: '#3d4a3d', fontWeight: 700, fontSize: 14 }}>
-        Upload KK
+        Unggah KK
         <input
           type="file"
           accept="image/*,application/pdf"

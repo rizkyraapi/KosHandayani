@@ -4,7 +4,7 @@
             <a
                 href="{{ $url }}"
                 class="email-button"
-                style="display:inline-block; padding:15px 22px; min-width:190px; color:#ffffff; font-size:15px; line-height:20px; font-weight:800; text-decoration:none; border-radius:14px; font-family:Inter, Arial, sans-serif;"
+                style="display:inline-block; padding:15px 22px; min-width:190px; color:#ffffff; font-size:15px; line-height:20px; font-weight:800; text-decoration:none; border-radius:14px; font-family:Manrope, Arial, sans-serif;"
             >
                 {{ $label }}
             </a>

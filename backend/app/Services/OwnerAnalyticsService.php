@@ -585,7 +585,7 @@ class OwnerAnalyticsService
         $days = Carbon::today()->diffInDays(Carbon::parse($endDate)->startOfDay(), false);
 
         if ($days < 0) {
-            return ['key' => 'overdue', 'label' => 'Overdue', 'days_remaining' => (int) $days];
+            return ['key' => 'overdue', 'label' => 'Terlambat', 'days_remaining' => (int) $days];
         }
 
         if ($days <= 1) {
@@ -622,7 +622,7 @@ class OwnerAnalyticsService
             return ['key' => 'failed', 'label' => 'Gagal', 'payment_id' => $latest->id];
         }
 
-        return ['key' => 'pending', 'label' => 'Pending', 'payment_id' => $latest->id];
+        return ['key' => 'pending', 'label' => 'Menunggu Pembayaran', 'payment_id' => $latest->id];
     }
 
     private function formatOccupancy(RoomOccupancy $occupancy, bool $includeHistory): array
@@ -723,7 +723,7 @@ class OwnerAnalyticsService
         $room = $application?->room;
         $status = in_array($payment->transaction_status, self::SUCCESS_STATUSES, true)
             ? 'Lunas'
-            : (in_array($payment->transaction_status, self::FAILED_STATUSES, true) ? 'Gagal' : 'Pending');
+            : (in_array($payment->transaction_status, self::FAILED_STATUSES, true) ? 'Gagal' : 'Menunggu');
 
         return [
             'date' => optional($this->paymentDate($payment))->locale('id')->translatedFormat('d M Y'),
@@ -907,7 +907,7 @@ class OwnerAnalyticsService
                     $activities->push([
                         'id' => 'reminder-'.$reminder->id,
                         'type' => 'reminder_sent',
-                        'title' => 'Reminder dikirim',
+                        'title' => 'Pengingat dikirim',
                         'description' => ($reminder->user?->name ?? 'Penyewa').' - '.$reminder->reminder_type,
                         'occurred_at' => optional($reminder->sent_at)->toIso8601String(),
                         'href' => '/owner/tenants',
@@ -961,7 +961,7 @@ class OwnerAnalyticsService
             $items->push([
                 'id' => 'payment-'.$payment->id,
                 'type' => $isRenewalPending ? 'renewal_pending' : 'payment_failed',
-                'title' => $isRenewalPending ? 'Renewal pending' : 'Pembayaran gagal',
+                'title' => $isRenewalPending ? 'Perpanjangan menunggu pembayaran' : 'Pembayaran gagal',
                 'description' => ($payment->rentalApplication?->user?->name ?? 'Penyewa').' · '.($payment->rentalApplication?->room?->room_name ?? 'Kamar'),
                 'href' => '/owner/rental-applications/'.$payment->rental_application_id,
                 'priority' => $isFailed ? 4 : 3,

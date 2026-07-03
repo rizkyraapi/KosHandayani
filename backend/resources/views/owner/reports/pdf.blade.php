@@ -270,7 +270,7 @@
                 </td>
                 <td>
                     <h1 class="report-title">LAPORAN KEUANGAN KOS HANDAYANI</h1>
-                    <div class="report-subtitle">Ringkasan analytics dan detail transaksi owner</div>
+                    <div class="report-subtitle">Ringkasan keuangan dan detail pembayaran pemilik</div>
                 </td>
             </tr>
         </table>
@@ -321,7 +321,7 @@
             <table class="payment-list">
                 @foreach ($export['expense_by_category'] as $category)
                     <tr>
-                        <td>{{ $category['category'] }} ({{ $category['transactions'] }} transaksi)</td>
+                        <td>{{ $category['category'] }} ({{ $category['transactions'] }} catatan)</td>
                         <td class="payment-count">{{ $rupiah($category['amount']) }}</td>
                     </tr>
                 @endforeach
@@ -334,7 +334,7 @@
         <table class="payment-list">
             @foreach ($export['expense_by_branch'] as $branch)
                 <tr>
-                    <td>{{ $branch['branch_name'] }} ({{ $branch['transactions'] }} transaksi)</td>
+                    <td>{{ $branch['branch_name'] }} ({{ $branch['transactions'] }} catatan)</td>
                     <td class="payment-count">{{ $rupiah($branch['amount']) }}</td>
                 </tr>
             @endforeach
@@ -358,7 +358,7 @@
         <table class="summary-table">
             <tr>
                 <td>
-                    <div class="card-label">Kamar Kosong</div>
+                    <div class="card-label">Kamar Tersedia</div>
                     <div class="summary-value dark">{{ $export['property_summary']['vacant_rooms'] }}</div>
                 </td>
                 <td>
@@ -385,7 +385,7 @@
                 <td class="payment-count">{{ $export['payment_summary']['successful_count'] }}</td>
             </tr>
             <tr>
-                <td>Pending</td>
+                <td>Menunggu Dibayar</td>
                 <td class="payment-count">{{ $export['payment_summary']['pending_count'] }}</td>
             </tr>
             <tr>
@@ -396,10 +396,10 @@
     </section>
 
     <section class="section transactions">
-        <h2 class="section-title">6. DETAIL TRANSAKSI</h2>
+        <h2 class="section-title">6. DETAIL PEMBAYARAN</h2>
 
         @if (count($export['transactions']) === 0)
-            <div class="empty">Tidak ada transaksi pada periode dan cabang yang dipilih.</div>
+            <div class="empty">Tidak ada pembayaran pada periode dan cabang yang dipilih.</div>
         @else
             <table class="transaction-table">
                 <thead>

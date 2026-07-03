@@ -46,9 +46,9 @@ export default function RoomCard({
   const displayedImageUrl = failedImageUrl === resolvedImageUrl ? fallbackImageUrl : resolvedImageUrl;
   const normalizedStatus = status === 'Kosong' ? 'available' : status === 'Terisi' ? 'occupied' : status;
   const statusMeta = {
-    available: { label: t('room.available'), background: '#dcfce7', color: '#166534', dot: '#15803d' },
-    occupied: { label: t('room.occupied'), background: '#fee2e2', color: '#991b1b', dot: '#dc2626' },
-    maintenance: { label: t('room.maintenance'), background: '#e7eeff', color: '#3d4a3d', dot: '#6d7b6c' },
+    available: { label: t('room.available'), background: '#e7eeff', color: '#1d4ed8', dot: '#2563eb' },
+    occupied: { label: t('room.occupied'), background: '#dcfce7', color: '#166534', dot: '#15803d' },
+    maintenance: { label: t('room.maintenance'), background: '#ffedd5', color: '#c2410c', dot: '#f97316' },
   }[normalizedStatus];
 
   function openDetail() {

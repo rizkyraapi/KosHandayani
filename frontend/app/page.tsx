@@ -77,7 +77,7 @@ function mapBranchToCard(branch: ApiBranch, rooms: ApiRoom[], index: number): Ho
     id: branch.id,
     name: branch.branch_name,
     area: branch.city || 'Area belum diatur',
-    image: roomWithImage?.thumbnail || roomWithImage?.image_url || fallbackRoomImages[index % fallbackRoomImages.length],
+    image: branch.cover_image_url || roomWithImage?.thumbnail || roomWithImage?.image_url || fallbackRoomImages[index % fallbackRoomImages.length],
     summary: branch.description || `Cabang ${branch.branch_name} tersedia dalam jaringan KosHandayani.`,
     address: branch.address || 'Alamat cabang belum diatur.',
     access: branch.city || 'Area cabang belum diatur.',
@@ -163,7 +163,7 @@ export default function Page() {
       setApiRooms(data);
       setActiveSearchKeyword(normalizedKeyword);
     } catch (error) {
-      setRoomsError(error instanceof Error ? error.message : 'Gagal fetch data kamar');
+      setRoomsError(error instanceof Error ? error.message : 'Kamar belum dapat dimuat.');
     } finally {
       setIsLoadingRooms(false);
     }
@@ -878,7 +878,7 @@ export default function Page() {
             <HomepageRoomState
               icon="progress_activity"
               title="Memuat kamar"
-              description="Mengambil daftar kamar tersedia terbaru dari database."
+              description="Mengambil daftar kamar tersedia terbaru."
               spinning
             />
           ) : roomsError ? (
@@ -1104,7 +1104,7 @@ export default function Page() {
                   lineHeight: 1.2,
                 }}
               >
-                Pengalaman Sewa Kos Berkelas Hotel
+                Pengalaman Sewa Kos Terbaik!
               </h2>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -1180,7 +1180,7 @@ export default function Page() {
                   <div>
                     <h4 style={{ fontWeight: 700, fontSize: '1.125rem' }}>Tagihan & Riwayat</h4>
                     <p style={{ color: '#3d4a3d' }}>
-                      Pantau tagihan aktif, status pembayaran, dan riwayat transaksi sewa dalam satu
+                      Pantau tagihan aktif, status pembayaran, dan riwayat pembayaran sewa dalam satu
                       tempat.
                     </p>
                   </div>
@@ -1252,7 +1252,7 @@ export default function Page() {
             </span>
           </div>
           <p style={{ fontSize: '0.75rem', color: '#708090', textAlign: 'center', fontFamily: 'var(--font-manrope), Manrope, sans-serif' }}>
-            &copy; 2026 KosHandayani. Digital Concierge Property Management.
+            &copy; 2026 KosHandayani. Pengelolaan kos digital.
           </p>
         </div>
       </footer>

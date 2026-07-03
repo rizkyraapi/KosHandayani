@@ -192,7 +192,7 @@ class ExpenseController extends Controller
 
         return response()->json([
             'success' => false,
-            'message' => 'Anda tidak memiliki akses untuk aksi ini',
+            'message' => 'Anda tidak memiliki akses untuk melakukan ini.',
             'data' => null,
         ], 403);
     }

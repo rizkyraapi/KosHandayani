@@ -1,223 +1,261 @@
-# ERD Conceptual KosHandayani
+# ERD Konseptual KosHandayani
 
-Dokumen ini adalah versi konseptual untuk ERD Chen. Bahasa yang digunakan adalah bahasa bisnis/non-teknis dan tidak menampilkan nama kolom database.
+Dokumen ini menjelaskan ERD Konseptual KosHandayani dalam sudut pandang bisnis. Format ini disiapkan sebagai acuan pembuatan Chen Diagram, sehingga hanya menampilkan entitas bisnis utama, hubungan antar entitas, makna hubungan, dan kardinalitas.
+
+Dokumen ini tidak menjelaskan detail teknis penyimpanan data. Detail seperti struktur tabel, aturan penyimpanan, dan nama kolom teknis berada pada dokumentasi ERD logikal/fisik dan data dictionary.
 
 ## Tujuan
 
-Dokumen ini membantu menggambar ERD Chen dengan bentuk:
+ERD Konseptual digunakan untuk menggambarkan proses bisnis KosHandayani secara sederhana dan mudah dipahami. Pada Chen Diagram:
 
-- Persegi panjang untuk entitas.
-- Belah ketupat untuk relasi.
-- Oval untuk atribut bisnis.
-- Garis kardinalitas untuk hubungan antar entitas.
+- Entitas digambar sebagai persegi panjang.
+- Relasi digambar sebagai belah ketupat.
+- Atribut bisnis digambar sebagai oval.
+- Kardinalitas menunjukkan jumlah keterlibatan antar entitas.
 
-## Entitas Konseptual
+## Batasan ERD Konseptual
 
-## User
+ERD Konseptual hanya memuat entitas bisnis. Tabel teknis milik framework atau infrastruktur aplikasi tidak digambar sebagai entitas, meskipun tabel tersebut ada pada database aktif.
+
+Entitas teknis yang tidak termasuk ERD Konseptual:
+
+- `cache`
+- `cache_locks`
+- `jobs`
+- `job_batches`
+- `failed_jobs`
+- `migrations`
+- `sessions`
+- `password_reset_tokens`
+- `personal_access_tokens`
+
+Fitur seperti verifikasi email, ingat saya, lupa kata sandi, bukti pembayaran PDF, ekspor PDF, dan analitik juga tidak menjadi entitas utama. Fitur-fitur tersebut merupakan mekanisme pendukung atau hasil olahan dari entitas bisnis yang sudah ada.
+
+## Entitas Bisnis Utama
+
+## Pengguna
 
 Makna bisnis:
-Orang yang menggunakan sistem KosHandayani.
+Pengguna adalah orang yang menggunakan sistem KosHandayani. Pengguna memiliki peran sebagai penyewa atau pemilik kos.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
 - Nama
 - Email
-- Nomor telepon
-- Role
-- Pekerjaan
-- Alamat
+- Kontak
+- Peran
+- Profil penyewa
 - Status verifikasi email
-- Status kelengkapan profil
 - Foto profil
 
-Peran:
+Peran dalam sistem:
 
-- Tenant mengajukan sewa dan membayar.
-- Owner mengelola kos dan laporan.
+- Penyewa memilih kamar, membuat pengajuan sewa, membayar tagihan, menerima pengingat sewa, dan memperpanjang masa sewa.
+- Pemilik kos mengelola data cabang, kamar, pengajuan, pemasukan, pengeluaran, dan laporan.
 
 ## Cabang
 
 Makna bisnis:
-Lokasi atau cabang kos.
+Cabang adalah lokasi operasional kos yang menjadi kelompok pengelolaan kamar dan pengeluaran.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
 - Nama cabang
 - Kota
 - Alamat
-- Deskripsi cabang
+- Deskripsi
+- Foto cover
+- Tautan peta
 
-Peran:
+Peran dalam sistem:
 
-- Mengelompokkan kamar dan pengeluaran.
+- Menjadi lokasi tempat kamar berada.
+- Menjadi dasar filter informasi kamar, pengeluaran, laporan, dan analitik.
+- Ditampilkan sebagai informasi cabang pada halaman publik.
 
 ## Kamar
 
 Makna bisnis:
-Unit kamar yang disewakan kepada tenant.
+Kamar adalah unit hunian yang ditawarkan kepada penyewa.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
 - Nama kamar
 - Harga sewa
-- Tipe penghuni
-- Deskripsi kamar
+- Deskripsi
 - Kapasitas
+- Tipe penghuni
 - Status kamar
 - Ketersediaan
 - Foto utama
 
-Peran:
+Peran dalam sistem:
 
-- Menjadi objek utama yang dipilih tenant.
+- Menjadi objek yang dicari dan dipilih oleh penyewa.
+- Menjadi objek yang diajukan dalam proses sewa.
+- Menjadi unit yang ditempati saat masa sewa aktif.
 
 ## Fasilitas Kamar
 
 Makna bisnis:
-Daftar fasilitas yang tersedia pada kamar.
+Fasilitas Kamar adalah informasi fasilitas yang melekat pada sebuah kamar.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
 - Nama fasilitas
 
-Peran:
+Peran dalam sistem:
 
-- Menjelaskan nilai tambah kamar.
+- Membantu penyewa memahami nilai dan kelengkapan kamar.
+- Menjadi bagian dari informasi detail kamar.
 
-## Gambar Kamar
+## Foto Kamar
 
 Makna bisnis:
-Dokumentasi foto kamar.
+Foto Kamar adalah dokumentasi visual yang memperlihatkan kondisi kamar.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
-- Foto kamar
-- Status foto utama
+- Gambar kamar
+- Penanda foto utama
 
-Peran:
+Peran dalam sistem:
 
-- Membantu tenant melihat kondisi kamar.
+- Membantu penyewa melihat tampilan kamar sebelum mengajukan sewa.
+- Mendukung tampilan katalog dan detail kamar.
 
 ## Pengajuan Sewa
 
 Makna bisnis:
-Permintaan tenant untuk menyewa kamar.
+Pengajuan Sewa adalah permintaan resmi dari penyewa untuk menyewa kamar tertentu.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
 - Tanggal mulai sewa
 - Durasi sewa
-- Dokumen identitas
-- Dokumen keluarga
+- Dokumen pendukung
 - Status pengajuan
-- Catatan owner
+- Catatan pemilik
 - Status pembayaran
 - Waktu persetujuan
-- Waktu pembayaran
 
-Peran:
+Peran dalam sistem:
 
-- Menjadi proses formal sebelum tenant dapat menempati kamar.
+- Menjadi proses awal sebelum penyewa dapat menempati kamar.
+- Menjadi dasar pembuatan pembayaran awal.
+- Menghasilkan masa sewa setelah pengajuan disetujui dan pembayaran berhasil.
 
 ## Pembayaran
 
 Makna bisnis:
-Transaksi pembayaran sewa oleh tenant.
+Pembayaran adalah transaksi yang dilakukan penyewa untuk membayar sewa awal atau perpanjangan sewa.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
-- Kategori pembayaran
+- Jenis pembayaran
 - Nominal sewa
 - Diskon
 - Total pembayaran
 - Durasi pembayaran
 - Periode pembayaran
 - Metode pembayaran
-- Status transaksi
+- Status pembayaran
 - Waktu pembayaran
 
-Peran:
+Peran dalam sistem:
 
-- Membuktikan pembayaran sewa awal atau perpanjangan.
+- Menjadi bukti transaksi sewa awal dan perpanjangan.
+- Menjadi dasar pemasukan pemilik kos.
+- Mengaktifkan masa sewa baru atau memperpanjang masa sewa yang sedang berjalan ketika pembayaran berhasil.
 
-## Hunian Kamar
+## Masa Sewa
 
 Makna bisnis:
-Catatan bahwa tenant menempati kamar.
+Masa Sewa adalah periode hunian penyewa pada kamar tertentu.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
-- Tanggal mulai hunian
-- Tanggal akhir hunian
-- Status hunian
+- Tanggal mulai
+- Tanggal berakhir
+- Status masa sewa
 
-Peran:
+Peran dalam sistem:
 
-- Menjadi bukti periode tinggal tenant.
-- Menjadi dasar pengingat dan perpanjangan.
+- Menunjukkan periode tinggal penyewa.
+- Menjadi dasar status okupansi kamar.
+- Menjadi dasar pengingat sewa dan proses perpanjangan.
 
 ## Pengingat Sewa
 
 Makna bisnis:
-Notifikasi kepada tenant tentang masa akhir sewa.
+Pengingat Sewa adalah pemberitahuan kepada penyewa terkait masa akhir sewa.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
 - Media pengiriman
 - Jenis pengingat
 - Waktu pengiriman
 
-Peran:
+Peran dalam sistem:
 
-- Mengingatkan tenant agar memperpanjang atau mengakhiri sewa tepat waktu.
+- Mengingatkan penyewa sebelum masa sewa berakhir.
+- Mendukung proses perpanjangan atau penyelesaian masa sewa.
 
 ## Pengeluaran
 
 Makna bisnis:
-Biaya operasional cabang kos.
+Pengeluaran adalah biaya operasional yang dicatat oleh pemilik kos untuk suatu cabang.
 
-Atribut bisnis:
+Atribut bisnis utama:
 
 - Kategori pengeluaran
 - Deskripsi
 - Nominal
-- Bukti pengeluaran
 - Tanggal pengeluaran
+- Bukti pengeluaran
 
-Peran:
+Peran dalam sistem:
 
-- Mendukung laporan keuangan owner.
+- Menjadi komponen biaya pada laporan keuangan.
+- Mengurangi pemasukan dalam perhitungan laba bersih.
+- Membantu pemilik kos memantau biaya operasional setiap cabang.
 
 ## Relasi Konseptual dan Kardinalitas
 
-| Entitas A | Nama Relasi Chen | Entitas B | Kardinalitas | Makna Bisnis |
-| --------- | ---------------- | --------- | ------------ | ------------ |
-| User | membuat | Pengajuan Sewa | 1:N | Satu tenant dapat membuat banyak pengajuan sewa. |
-| User | menempati | Hunian Kamar | 1:N | Satu tenant dapat memiliki banyak riwayat hunian. |
-| User | menerima | Pengingat Sewa | 1:N | Satu tenant dapat menerima banyak pengingat. |
-| User | mencatat | Pengeluaran | 1:N | Satu owner dapat mencatat banyak pengeluaran. |
-| Cabang | memiliki | Kamar | 1:N | Satu cabang memiliki banyak kamar. |
-| Cabang | memiliki | Pengeluaran | 1:N | Satu cabang memiliki banyak catatan pengeluaran. |
-| Kamar | dilengkapi oleh | Fasilitas Kamar | 1:N | Satu kamar dapat memiliki banyak fasilitas. |
-| Kamar | didokumentasikan oleh | Gambar Kamar | 1:N | Satu kamar dapat memiliki banyak gambar. |
-| Kamar | dipilih dalam | Pengajuan Sewa | 1:N | Satu kamar dapat diajukan berkali-kali sepanjang waktu. |
-| Kamar | ditempati dalam | Hunian Kamar | 1:N | Satu kamar dapat memiliki banyak riwayat hunian. |
-| Pengajuan Sewa | dibayar melalui | Pembayaran | 1:N | Satu pengajuan dapat memiliki pembayaran awal dan pembayaran lanjutan. |
-| Pengajuan Sewa | menghasilkan | Hunian Kamar | 1:0..1 | Pengajuan yang belum dibayar belum menghasilkan hunian. |
-| Hunian Kamar | diperpanjang melalui | Pembayaran | 1:N | Satu hunian dapat diperpanjang beberapa kali. |
-| Hunian Kamar | diingatkan melalui | Pengingat Sewa | 1:N | Satu hunian dapat memiliki beberapa pengingat masa sewa. |
+| Entitas A | Relasi Chen | Entitas B | Kardinalitas | Makna Bisnis |
+| --- | --- | --- | --- | --- |
+| Pengguna | membuat | Pengajuan Sewa | 1:N | Satu penyewa dapat membuat banyak pengajuan sewa. |
+| Pengguna | menempati | Masa Sewa | 1:N | Satu penyewa dapat memiliki banyak riwayat masa sewa sepanjang waktu. |
+| Pengguna | menerima | Pengingat Sewa | 1:N | Satu penyewa dapat menerima banyak pengingat sewa. |
+| Pengguna | mencatat | Pengeluaran | 1:N | Satu pemilik kos dapat mencatat banyak pengeluaran. |
+| Cabang | memiliki | Kamar | 1:N | Satu cabang dapat memiliki banyak kamar. |
+| Cabang | memiliki | Pengeluaran | 1:N | Satu cabang dapat memiliki banyak catatan pengeluaran. |
+| Kamar | memiliki | Fasilitas Kamar | 1:N | Satu kamar dapat memiliki banyak fasilitas. |
+| Kamar | memiliki | Foto Kamar | 1:N | Satu kamar dapat memiliki banyak foto. |
+| Kamar | dipilih dalam | Pengajuan Sewa | 1:N | Satu kamar dapat diajukan berkali-kali pada waktu yang berbeda. |
+| Kamar | ditempati dalam | Masa Sewa | 1:N | Satu kamar dapat memiliki banyak riwayat masa sewa sepanjang waktu. |
+| Pengajuan Sewa | memiliki | Pembayaran | 1:N | Satu pengajuan dapat memiliki pembayaran awal dan pembayaran perpanjangan yang masih terkait dengan pengajuan tersebut. |
+| Pengajuan Sewa | menghasilkan | Masa Sewa | 1:0..1 | Pengajuan yang belum disetujui atau belum dibayar belum menghasilkan masa sewa. |
+| Masa Sewa | diperpanjang melalui | Pembayaran | 1:N | Satu masa sewa dapat diperpanjang melalui beberapa pembayaran perpanjangan. |
+| Masa Sewa | memiliki | Pengingat Sewa | 1:N | Satu masa sewa dapat memiliki beberapa pengingat sebelum atau saat masa sewa berakhir. |
 
-## Panduan Chen Diagram
+Catatan kardinalitas:
 
-Entitas yang sebaiknya digambar di tengah:
+- Tidak ada relasi M:N yang direpresentasikan langsung pada implementasi final.
+- Fasilitas kamar dan foto kamar merupakan detail milik kamar, bukan master data global.
+- Pembayaran selalu terkait dengan pengajuan sewa. Pembayaran perpanjangan juga terkait dengan masa sewa yang diperpanjang.
+
+## Panduan Menggambar Chen Diagram
+
+Entitas yang disarankan menjadi pusat diagram:
 
 - Pengajuan Sewa
 - Pembayaran
-- Hunian Kamar
+- Masa Sewa
 
 Entitas aktor:
 
-- User
+- Pengguna
 
 Entitas objek:
 
@@ -227,24 +265,44 @@ Entitas objek:
 Entitas detail:
 
 - Fasilitas Kamar
-- Gambar Kamar
+- Foto Kamar
 
 Entitas operasional:
 
 - Pengingat Sewa
 - Pengeluaran
 
-Relasi utama yang sebaiknya diberi belah ketupat:
+Relasi utama yang sebaiknya digambar sebagai belah ketupat:
 
-- User membuat Pengajuan Sewa
+- Pengguna membuat Pengajuan Sewa
 - Pengajuan Sewa memilih Kamar
-- Owner menyetujui Pengajuan Sewa
-- Pengajuan Sewa dibayar melalui Pembayaran
-- Pembayaran menghasilkan Hunian Kamar
-- Hunian Kamar menerima Pengingat Sewa
-- Hunian Kamar diperpanjang melalui Pembayaran
-- Owner mencatat Pengeluaran
+- Pengajuan Sewa memiliki Pembayaran
+- Pengajuan Sewa menghasilkan Masa Sewa
+- Masa Sewa diperpanjang melalui Pembayaran
+- Masa Sewa memiliki Pengingat Sewa
+- Cabang memiliki Kamar
+- Kamar memiliki Fasilitas Kamar
+- Kamar memiliki Foto Kamar
+- Pemilik kos mencatat Pengeluaran
+- Cabang memiliki Pengeluaran
+
+## Fitur Pendukung yang Tidak Menjadi Entitas Utama
+
+Fitur berikut tetap penting pada aplikasi, tetapi tidak perlu digambar sebagai entitas utama pada ERD Konseptual:
+
+- Verifikasi email, karena merupakan status dan proses keamanan akun pengguna.
+- Ingat saya, karena merupakan mekanisme sesi login.
+- Lupa kata sandi, karena merupakan proses pemulihan akun.
+- Profil penyewa, karena merupakan kelengkapan data pada entitas Pengguna.
+- Bukti pembayaran PDF, karena merupakan dokumen yang dihasilkan dari entitas Pembayaran.
+- Ekspor PDF laporan, karena merupakan keluaran dari data pembayaran dan pengeluaran.
+- Analitik, karena merupakan hasil perhitungan dari data cabang, kamar, masa sewa, pembayaran, dan pengeluaran.
+- Midtrans, karena berperan sebagai layanan pembayaran eksternal, bukan entitas bisnis internal yang dikelola sebagai data utama.
 
 ## Narasi Konseptual
 
-KosHandayani memiliki user yang terdiri dari tenant dan owner. Tenant memilih kamar pada cabang tertentu, lalu membuat pengajuan sewa. Owner memproses pengajuan tersebut. Jika pengajuan disetujui, tenant melakukan pembayaran. Pembayaran yang berhasil menghasilkan hunian kamar. Selama masa hunian berjalan, sistem dapat mengirim pengingat sewa. Jika tenant ingin tetap tinggal, tenant melakukan pembayaran perpanjangan, lalu masa hunian diperpanjang. Owner juga mencatat pengeluaran operasional cabang untuk kebutuhan laporan.
+KosHandayani memiliki pengguna dengan dua peran utama, yaitu penyewa dan pemilik kos. Penyewa dapat melihat cabang dan kamar yang tersedia, kemudian membuat pengajuan sewa untuk kamar tertentu. Pengajuan sewa diproses oleh pemilik kos. Setelah pengajuan disetujui, penyewa melakukan pembayaran awal. Pembayaran yang berhasil menghasilkan masa sewa, yaitu periode penyewa menempati kamar.
+
+Selama masa sewa berjalan, sistem dapat mengirim pengingat kepada penyewa menjelang akhir masa sewa. Jika penyewa ingin tetap tinggal, penyewa melakukan pembayaran perpanjangan. Pembayaran perpanjangan yang berhasil memperpanjang masa sewa.
+
+Pemilik kos mengelola cabang, kamar, fasilitas kamar, dan foto kamar. Pemilik kos juga memantau pembayaran sebagai pemasukan, mencatat pengeluaran operasional pada setiap cabang, serta melihat laporan dan analitik yang dihitung dari pembayaran, pengeluaran, kamar, cabang, dan masa sewa.

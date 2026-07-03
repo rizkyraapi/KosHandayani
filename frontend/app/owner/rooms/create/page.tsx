@@ -19,9 +19,9 @@ const facilityOptions = [
 ];
 
 const genderTypes: Array<{ label: string; value: ApiRoom['gender_type'] }> = [
-  { label: 'Male', value: 'male' },
-  { label: 'Female', value: 'female' },
-  { label: 'Mixed', value: 'mixed' },
+  { label: 'Putra', value: 'male' },
+  { label: 'Putri', value: 'female' },
+  { label: 'Campur', value: 'mixed' },
 ];
 
 const roomStatuses: Array<{ labelKey: string; value: ApiRoom['room_status'] }> = [
@@ -51,7 +51,7 @@ const colors = {
 function readableRoomField(field: string) {
   if (field === 'room_name') return 'Nama kamar';
   if (field === 'branch_id') return 'Cabang';
-  if (field === 'gender_type') return 'Gender';
+  if (field === 'gender_type') return 'Tipe penghuni';
   if (field === 'room_status') return 'Status kamar';
   if (field === 'price') return 'Harga';
   if (field === 'description') return 'Deskripsi';
@@ -80,7 +80,7 @@ function readableRoomErrorMessage(message: string, field: string) {
   }
 
   if (message.includes('must be an image')) {
-    return `${label} harus berupa file gambar.`;
+    return `${label} harus berupa berkas gambar.`;
   }
 
   if (message.includes('must be a file of type')) {
@@ -91,13 +91,13 @@ function readableRoomErrorMessage(message: string, field: string) {
     return `${label} wajib diisi.`;
   }
 
-  return `${label}: ${message}`;
+  return `${label} belum sesuai. Periksa kembali data yang diisi.`;
 }
 
 function formatError(error: unknown) {
   if (axios.isAxiosError(error)) {
     if (error.response?.status === 413) {
-      return `Ukuran upload terlalu besar. Pastikan tiap foto maksimal ${maxRoomImageSizeMb} MB dan total file tidak berlebihan.`;
+      return `Ukuran foto terlalu besar. Pastikan tiap foto maksimal ${maxRoomImageSizeMb} MB dan jumlah foto tidak berlebihan.`;
     }
 
     const data = error.response?.data as { message?: string; errors?: Record<string, string[] | string> } | undefined;
@@ -247,7 +247,7 @@ function RoomFormPage() {
     const invalidType = files.find((file) => !file.type.startsWith('image/'));
 
     if (invalidType) {
-      setError(`${invalidType.name} bukan file gambar yang valid.`);
+      setError(`${invalidType.name} bukan berkas gambar yang valid.`);
       return;
     }
 
@@ -301,12 +301,12 @@ function RoomFormPage() {
     }
 
     if (existingImages.length + images.length < minRoomImages) {
-      setError(`Minimal upload ${minRoomImages} foto kamar.`);
+      setError(`Minimal unggah ${minRoomImages} foto kamar.`);
       return;
     }
 
     if (existingImages.length + images.length > maxRoomImages) {
-      setError(`Maksimal upload ${maxRoomImages} foto kamar.`);
+      setError(`Maksimal unggah ${maxRoomImages} foto kamar.`);
       return;
     }
 
@@ -655,7 +655,7 @@ function RoomFormPage() {
               <span className="material-symbols-outlined" style={{ fontSize: 34, color: colors.primary }}>add_photo_alternate</span>
               Pilih beberapa foto kamar
               <span style={{ fontSize: 12, fontWeight: 600 }}>
-                Minimal 4 photos. Maximum 10 photos. Max 10 MB each. First uploaded photo becomes room thumbnail.
+                Minimal 4 foto, maksimal 10 foto. Ukuran setiap foto maksimal 10 MB. Foto pertama menjadi foto utama kamar.
               </span>
               <input
                 type="file"

@@ -106,7 +106,7 @@ class RentalApplicationController extends Controller
             if ($application->status !== 'pending') {
                 abort(response()->json([
                     'success' => false,
-                    'message' => 'Pengajuan hanya dapat dibatalkan saat masih menunggu review',
+                    'message' => 'Pengajuan hanya dapat dibatalkan saat masih menunggu ditinjau',
                     'data' => null,
                 ], 422));
             }
@@ -173,7 +173,7 @@ class RentalApplicationController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi keputusan pengajuan sewa gagal',
+                'message' => 'Mohon pilih keputusan pengajuan.',
                 'data' => [
                     'errors' => $validator->errors(),
                 ],
@@ -248,7 +248,7 @@ class RentalApplicationController extends Controller
                 $updates['status'] = $validated['status'];
 
                 if ($validated['status'] === 'approved') {
-                    // approved = menunggu pembayaran tenant; unpaid = siap dibuat transaksi Midtrans.
+                    // approved = menunggu pembayaran penyewa; unpaid = siap dibuat pembayaran.
                     $updates['payment_status'] = 'unpaid';
                     $updates['approved_at'] = now();
                 }
@@ -296,7 +296,7 @@ class RentalApplicationController extends Controller
 
         return response()->json([
             'success' => false,
-            'message' => 'Anda tidak memiliki akses untuk aksi ini',
+            'message' => 'Anda tidak memiliki akses untuk melakukan ini.',
             'data' => null,
         ], 403);
     }

@@ -2,6 +2,8 @@
 
 Dokumen ini adalah versi ERD bisnis untuk laporan PBL. Isinya hanya entitas domain KosHandayani dan tidak memasukkan tabel framework Laravel seperti cache, jobs, sessions, password reset, atau personal access tokens.
 
+Dokumen ini sudah disinkronkan dengan migration, model, controller, service analytics, route API, validation, dan seeder terbaru.
+
 ## Ringkasan
 
 Jumlah entitas bisnis: 10
@@ -24,6 +26,18 @@ Entitas pendukung bisnis:
 - Lease Reminder
 - Expense
 
+Fitur final yang tercermin pada ERD bisnis:
+
+- Multi cabang dan Manajemen Cabang.
+- Branch cover image dan maps URL.
+- Kamar, fasilitas kamar, dan foto kamar.
+- Register, login, Remember Me, email verification, forgot password, dan profile tenant.
+- Pengajuan sewa dengan dokumen KTP/KK.
+- Pembayaran awal, pembayaran perpanjangan, dan receipt PDF tenant.
+- Occupancy lifecycle dan reminder masa sewa.
+- Expense dengan bukti pengeluaran.
+- Report PDF dan analytics owner.
+
 ## Entitas Bisnis
 
 ## User
@@ -34,7 +48,8 @@ Pengguna sistem. User dapat berperan sebagai tenant atau owner.
 Peran bisnis:
 
 - Tenant membuat pengajuan sewa, melakukan pembayaran, dan menerima pengingat masa sewa.
-- Owner mengelola data kamar, melihat laporan, memproses pengajuan, dan mencatat pengeluaran.
+- Tenant dapat melengkapi profil, mengganti kata sandi, memverifikasi email, dan meminta reset kata sandi.
+- Owner mengelola cabang, data kamar, melihat laporan, memproses pengajuan, memantau pemasukan, dan mencatat pengeluaran.
 
 Relasi:
 
@@ -52,6 +67,7 @@ Peran bisnis:
 
 - Mengelompokkan kamar berdasarkan lokasi.
 - Menjadi dasar pencatatan pengeluaran dan laporan per cabang.
+- Menyimpan informasi publik cabang seperti kota, alamat, deskripsi, foto cover, dan tautan peta.
 
 Relasi:
 
@@ -66,7 +82,8 @@ Kamar kos yang ditawarkan kepada tenant.
 Peran bisnis:
 
 - Menjadi objek yang disewa tenant.
-- Memiliki harga, status ketersediaan, fasilitas, gambar, dan cabang.
+- Memiliki harga, status ketersediaan, tipe penghuni, kapasitas, fasilitas, gambar, dan cabang.
+- Tidak dapat dihapus jika sudah memiliki pengajuan atau riwayat hunian.
 
 Relasi:
 
@@ -111,7 +128,8 @@ Pengajuan sewa kamar oleh tenant.
 Peran bisnis:
 
 - Menjadi tahap awal proses sewa.
-- Berisi pilihan kamar, tanggal masuk, durasi sewa, dokumen, status review owner, dan status pembayaran.
+- Berisi pilihan kamar, tanggal masuk, durasi sewa, dokumen KTP/KK, status review owner, catatan owner, dan status pembayaran.
+- Dapat dibatalkan tenant selama masih menunggu ditinjau.
 
 Relasi:
 
@@ -130,11 +148,18 @@ Peran bisnis:
 - Mencatat transaksi pembayaran tenant.
 - Menyimpan status pembayaran dari Midtrans.
 - Menjadi dasar pembentukan hunian atau perpanjangan masa sewa.
+- Menjadi sumber bukti pembayaran PDF tenant ketika status sudah berhasil.
 
 Relasi:
 
 - Payment dimiliki oleh satu Rental Application.
 - Payment perpanjangan dapat terhubung ke satu Room Occupancy.
+
+Aturan bisnis:
+
+- `initial_rent` adalah pembayaran awal pengajuan sewa.
+- `renewal` adalah pembayaran perpanjangan masa sewa.
+- Receipt PDF hanya tersedia untuk status `settlement` atau `capture`.
 
 ## Room Occupancy
 
@@ -146,6 +171,7 @@ Peran bisnis:
 - Menandai bahwa tenant sedang atau pernah menempati kamar.
 - Menyimpan periode mulai dan akhir masa sewa.
 - Menjadi dasar pengingat dan perpanjangan masa sewa.
+- Masa akhir hunian diperpanjang otomatis setelah pembayaran renewal berhasil.
 
 Relasi:
 
@@ -164,6 +190,7 @@ Peran bisnis:
 
 - Mencegah tenant lupa masa akhir sewa.
 - Mencatat pengingat yang sudah dikirim agar tidak terkirim berulang untuk periode yang sama.
+- Mendukung pengingat H-30, H-7, H-1, H-0, dan overdue.
 
 Relasi:
 
@@ -179,6 +206,8 @@ Peran bisnis:
 
 - Mencatat biaya perawatan, utilitas, internet, kebersihan, keamanan, perlengkapan, pajak, dan pengeluaran lain.
 - Digunakan dalam laporan keuangan owner.
+- Dapat memiliki bukti pengeluaran yang diakses secara aman.
+- Menggunakan soft delete agar data historis laporan tetap aman.
 
 Relasi:
 
@@ -230,6 +259,10 @@ erDiagram
 
 ## Alur Bisnis Utama
 
+User tenant register, login, melakukan verifikasi email, dan melengkapi profil.
+
+Jika lupa kata sandi, user dapat meminta tautan reset password melalui email.
+
 User tenant memilih Room yang berada pada Branch tertentu.
 
 Tenant membuat Rental Application untuk kamar tersebut.
@@ -240,13 +273,15 @@ Jika disetujui, tenant membuat Payment awal.
 
 Jika Payment awal berhasil, sistem membuat Room Occupancy.
 
+Tenant dapat mengunduh receipt PDF untuk Payment yang sudah berhasil.
+
 Sistem mengirim Lease Reminder ketika masa sewa mendekati akhir.
 
 Tenant dapat membuat Payment perpanjangan.
 
 Jika Payment perpanjangan berhasil, masa akhir Room Occupancy diperpanjang.
 
-Owner mencatat Expense untuk kebutuhan operasional Branch dan melihat laporan.
+Owner mengelola informasi Branch, mengelola Room, memantau pengajuan, memantau pemasukan, mencatat Expense untuk kebutuhan operasional Branch, melihat analytics, dan mengunduh report PDF.
 
 ## Catatan Untuk Laporan PBL
 
@@ -257,3 +292,5 @@ Owner mencatat Expense untuk kebutuhan operasional Branch dan melihat laporan.
 - Room Occupancy adalah hasil dari transaksi sewa yang berhasil.
 - Lease Reminder mendukung keberlanjutan sewa.
 - Expense mendukung laporan operasional owner.
+- Branch menjadi dasar multi cabang, filter laporan, cover homepage, dan lokasi peta.
+- Analytics dan Report PDF bukan tabel baru; keduanya dihitung dari User, Branch, Room, Rental Application, Payment, Room Occupancy, Lease Reminder, dan Expense.

@@ -134,7 +134,7 @@ class OwnerAnalyticsTest extends TestCase
             ->getJson('/api/owner/tenants')
             ->assertOk()
             ->assertJsonPath('data.0.room.room_name', $room->room_name)
-            ->assertJsonPath('data.0.lifecycle_label', 'Overdue')
+            ->assertJsonPath('data.0.lifecycle_label', 'Terlambat')
             ->assertJsonPath('data.0.renewal_status.key', 'failed')
             ->assertJsonCount(2, 'data.0.payments');
 

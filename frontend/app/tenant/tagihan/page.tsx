@@ -1245,7 +1245,7 @@ export default function Page() {
           }}
         >
           <p style={{ fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: '0.75rem', color: '#64748b' }}>
-            © 2026 KosHandayani. Digital Concierge Property Management.
+            © 2026 KosHandayani. Pengelolaan kos digital.
           </p>
           <div style={{ display: 'flex', gap: '2rem' }}>
             {['Tentang Kami', 'Syarat & Ketentuan', 'Kebijakan Privasi'].map((link) => (

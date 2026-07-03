@@ -70,7 +70,7 @@ function ApplicationRow({ item }: { item: OwnerApplicationMonitorItem }) {
       <div>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <StatusPill
-            label={item.status === 'pending' ? 'Menunggu review' : item.status}
+            label={item.status === 'pending' ? 'Menunggu ditinjau' : item.status}
             tone={item.status === 'pending' ? 'amber' : item.status === 'approved' ? 'green' : item.status === 'cancelled' ? 'slate' : 'red'}
           />
           <PaymentStatusPill status={item.payment_status} />
@@ -85,7 +85,7 @@ function ApplicationRow({ item }: { item: OwnerApplicationMonitorItem }) {
         <div><p className="text-[#3d4a3d]">Pembayaran</p><p className="mt-1 font-semibold">{applicationPaymentLabel(item, t)}</p></div>
       </div>
       <div className="flex items-center justify-between gap-3 lg:justify-end">
-        <span className="text-sm font-semibold text-[#3d4a3d]">{item.payment_count} transaksi</span>
+        <span className="text-sm font-semibold text-[#3d4a3d]">{item.payment_count} pembayaran</span>
         <ArrowRight className="text-[#006e2f] transition group-hover:translate-x-1" size={19} />
       </div>
     </Link>
@@ -183,9 +183,9 @@ export default function Page() {
   return (
     <OwnerPage>
       <OwnerPageHeader
-        eyebrow="Application Lifecycle"
+        eyebrow="Pantauan Pengajuan"
         title="Pengajuan Sewa"
-        description="Pengajuan awal dan renewal dipantau terpisah dengan status pembayaran yang konsisten."
+        description="Pengajuan awal dan perpanjangan dipantau terpisah dengan status pembayaran yang konsisten."
         actions={<OwnerButton onClick={() => void load()}><RefreshCw size={17} />Segarkan</OwnerButton>}
       />
 
@@ -198,20 +198,20 @@ export default function Page() {
       />
 
       <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Menunggu Review" value={data?.stats.pending_review || 0} icon={FileClock} tone="amber" />
+        <MetricCard label="Menunggu Ditinjau" value={data?.stats.pending_review || 0} icon={FileClock} tone="amber" />
         <MetricCard label="Menunggu Pembayaran" value={data?.stats.awaiting_payment || 0} icon={Clock3} tone="orange" />
         <MetricCard label="Pembayaran Berhasil" value={data?.stats.payment_success || 0} icon={CheckCircle2} tone="green" />
-        <MetricCard label="Renewal Pending" value={data?.stats.renewal_pending || 0} icon={RotateCw} tone="purple" />
+        <MetricCard label="Perpanjangan Menunggu Dibayar" value={data?.stats.renewal_pending || 0} icon={RotateCw} tone="purple" />
       </div>
 
       <OwnerCard>
         <SectionHeader
           title="Antrian Pengajuan"
-          description="Pilih kategori untuk meninjau state bisnis yang relevan."
+          description="Pilih kategori pengajuan yang ingin ditinjau."
           action={(
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-3 text-[#6d7b6c]" size={17} />
-              <OwnerInput value={search} onChange={setSearch} placeholder="Cari penyewa, kamar, order ID..." className="w-full pl-10 sm:w-72" />
+              <OwnerInput value={search} onChange={setSearch} placeholder="Cari penyewa, kamar, atau kode pembayaran..." className="w-full pl-10 sm:w-72" />
             </div>
           )}
         />
@@ -238,7 +238,7 @@ export default function Page() {
         ) : tab === 'renewal' ? (
           renewalRows.length ? (
             <div className="grid gap-4">{renewalRows.map((payment) => <RenewalRow key={payment.id} payment={payment} />)}</div>
-          ) : <EmptyPanel title="Tidak ada renewal" description="Pembayaran perpanjangan akan muncul di sini." />
+          ) : <EmptyPanel title="Tidak ada perpanjangan" description="Pembayaran perpanjangan akan muncul di sini." />
         ) : applicationRows.length ? (
           <div className="grid gap-4">{applicationRows.map((item) => <ApplicationRow key={item.id} item={item} />)}</div>
         ) : (

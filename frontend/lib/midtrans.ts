@@ -30,7 +30,7 @@ export function loadMidtransSnap() {
 
       if (existingScript) {
         existingScript.addEventListener('load', () => resolve(), { once: true });
-        existingScript.addEventListener('error', () => reject(new Error('Gagal memuat Midtrans Snap.')), { once: true });
+        existingScript.addEventListener('error', () => reject(new Error('Jendela pembayaran belum dapat dibuka. Silakan coba lagi.')), { once: true });
         return;
       }
 
@@ -45,7 +45,7 @@ export function loadMidtransSnap() {
       }
 
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error('Gagal memuat Midtrans Snap.'));
+      script.onerror = () => reject(new Error('Jendela pembayaran belum dapat dibuka. Silakan coba lagi.'));
       document.body.appendChild(script);
     });
   }
@@ -57,7 +57,7 @@ export async function payWithMidtransSnap(token: string, callbacks: SnapCallback
   await loadMidtransSnap();
 
   if (!window.snap) {
-    throw new Error('Midtrans Snap belum tersedia.');
+    throw new Error('Jendela pembayaran belum siap. Silakan muat ulang halaman.');
   }
 
   window.snap.pay(token, callbacks);

@@ -14,7 +14,7 @@ use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class PasswordResetController extends Controller
 {
-    private const RESET_LINK_SENT_MESSAGE = 'Jika email terdaftar, tautan reset password telah dikirim.';
+    private const RESET_LINK_SENT_MESSAGE = 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.';
 
     public function sendResetLink(Request $request): JsonResponse
     {
@@ -57,9 +57,9 @@ class PasswordResetController extends Controller
         if ($status !== Password::PASSWORD_RESET) {
             return response()->json([
                 'success' => false,
-                'message' => 'Token reset password tidak valid atau sudah kedaluwarsa.',
+                'message' => 'Tautan sudah tidak berlaku atau telah kedaluwarsa.',
                 'errors' => [
-                    'token' => ['Token reset password tidak valid atau sudah kedaluwarsa.'],
+                    'token' => ['Tautan sudah tidak berlaku atau telah kedaluwarsa.'],
                 ],
             ], 422);
         }

@@ -27,7 +27,7 @@ class AuthTokenTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('message', 'Login berhasil')
+            ->assertJsonPath('message', 'Masuk berhasil')
             ->assertJsonPath('user.id', $user->id)
             ->assertJsonPath('user.email', 'tenant@example.com')
             ->assertJsonStructure([
@@ -98,7 +98,7 @@ class AuthTokenTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('message', 'Register berhasil')
+            ->assertJsonPath('message', 'Pendaftaran berhasil')
             ->assertJsonPath('user.email', 'new-tenant@example.com')
             ->assertJsonPath('user.role', 'tenant')
             ->assertJsonStructure([
@@ -127,7 +127,7 @@ class AuthTokenTest extends TestCase
             ->assertOk()
             ->assertJson([
                 'success' => true,
-                'message' => 'Logout berhasil',
+                'message' => 'Keluar berhasil',
             ]);
 
         $this->assertDatabaseCount('personal_access_tokens', 0);

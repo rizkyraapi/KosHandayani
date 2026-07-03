@@ -302,7 +302,7 @@ export function BranchScopeControl({
 
   return (
     <div className={className}>
-      <p className="mb-2 text-sm font-bold uppercase tracking-[0.1em] text-[#3d4a3d]">Scope Cabang</p>
+      <p className="mb-2 text-sm font-bold uppercase tracking-[0.1em] text-[#3d4a3d]">Cakupan Cabang</p>
       <div
         role="group"
         aria-label="Filter cabang"
@@ -358,7 +358,7 @@ export function ErrorPanel({
       <div className="flex items-start gap-3 text-red-800">
         <AlertCircle className="mt-0.5 shrink-0" size={20} />
         <div>
-          <p className="font-bold">Gagal memuat data owner</p>
+          <p className="font-bold">Gagal memuat data pemilik</p>
           <p className="mt-1 text-sm leading-6">{message}</p>
           <button onClick={onRetry} className="mt-3 inline-flex items-center gap-2 text-sm font-bold">
             <RefreshCw size={15} />
@@ -402,7 +402,7 @@ export function AttentionList({
   }>;
 }) {
   if (!items.length) {
-    return <EmptyPanel title="Semua terkendali" description="Tidak ada tenant atau pembayaran yang memerlukan perhatian segera." />;
+    return <EmptyPanel title="Semua terkendali" description="Tidak ada penyewa atau pembayaran yang memerlukan perhatian segera." />;
   }
 
   return (

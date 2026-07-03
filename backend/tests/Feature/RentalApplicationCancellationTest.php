@@ -46,7 +46,7 @@ class RentalApplicationCancellationTest extends TestCase
             ->postJson('/api/my-rental-applications/'.$application->id.'/cancel')
             ->assertUnprocessable()
             ->assertJsonPath('success', false)
-            ->assertJsonPath('message', 'Pengajuan hanya dapat dibatalkan saat masih menunggu review');
+            ->assertJsonPath('message', 'Pengajuan hanya dapat dibatalkan saat masih menunggu ditinjau');
 
         $this->assertDatabaseHas('rental_applications', [
             'id' => $application->id,

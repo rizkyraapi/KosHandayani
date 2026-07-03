@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays,
   ExternalLink,
@@ -37,7 +37,7 @@ function formatDate(value?: string | null) {
 
   return Number.isNaN(date.getTime())
     ? '-'
-    : new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(date);
+    : new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(date);
 }
 
 function ModalShell({
@@ -53,6 +53,16 @@ function ModalShell({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
+
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-[#111c2d]/45 p-4 backdrop-blur-sm"
@@ -69,7 +79,7 @@ function ModalShell({
       >
         <header className="flex items-start justify-between gap-5 border-b border-[#e7eeff] px-5 py-5 sm:px-7">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#006e2f]">Expense Management</p>
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#006e2f]">Pengelolaan Pengeluaran</p>
             <h2 id="expense-dialog-title" className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#111c2d]">
               {title}
             </h2>
@@ -129,7 +139,7 @@ export function ExpenseDetailDialog({
   return (
     <ModalShell
       title="Detail Pengeluaran"
-      description="Informasi transaksi operasional yang tercatat."
+      description="Informasi biaya operasional yang tercatat."
       onClose={onClose}
       footer={(
         <>
@@ -220,7 +230,7 @@ export function ExpenseEditDialog({
   return (
     <ModalShell
       title="Edit Pengeluaran"
-      description="Perbarui rincian transaksi. Bukti lama tetap digunakan jika tidak diganti."
+      description="Perbarui rincian pengeluaran. Bukti lama tetap digunakan jika tidak diganti."
       onClose={onClose}
     >
       <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
@@ -353,7 +363,7 @@ export function ExpenseDeleteDialog({
   return (
     <ModalShell
       title="Hapus Pengeluaran"
-      description="Data akan disembunyikan dari expenses, analytics, laporan, dan PDF."
+      description="Data akan disembunyikan dari daftar pengeluaran, ringkasan keuangan, laporan, dan PDF."
       onClose={onClose}
       footer={(
         <>
@@ -367,7 +377,7 @@ export function ExpenseDeleteDialog({
     >
       <div className="rounded-2xl border border-red-100 bg-red-50 p-5">
         <p className="text-sm leading-6 text-red-800">
-          Pastikan transaksi berikut memang ingin dihapus. Penghapusan menggunakan soft delete dan tidak menghapus bukti secara permanen.
+          Pastikan pengeluaran berikut memang ingin dihapus. Bukti yang sudah diunggah tetap tersimpan sebagai arsip.
         </p>
         <dl className="mt-5 grid gap-4 sm:grid-cols-3">
           <div>

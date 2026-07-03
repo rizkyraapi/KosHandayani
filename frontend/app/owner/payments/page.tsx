@@ -121,8 +121,8 @@ export default function Page() {
 
   const filters: Array<{ key: Filter; label: string }> = [
     { key: 'all', label: 'Semua' },
-    { key: 'initial', label: 'Initial Rent' },
-    { key: 'renewal', label: 'Renewal' },
+    { key: 'initial', label: 'Sewa Awal' },
+    { key: 'renewal', label: 'Perpanjangan' },
     { key: 'success', label: 'Lunas' },
     { key: 'pending', label: 'Menunggu' },
     { key: 'failed', label: 'Gagal' },
@@ -131,9 +131,9 @@ export default function Page() {
   return (
     <OwnerPage>
       <OwnerPageHeader
-        eyebrow="Payment Reconciliation"
-        title="Pembayaran"
-        description="Pisahkan initial rent dan renewal, pantau nominal pending/gagal, dan telusuri setiap order."
+        eyebrow="Pemantauan Pemasukan"
+        title="Pemasukan"
+        description="Pantau seluruh pemasukan dari sewa awal, perpanjangan, tagihan yang masih menunggu pembayaran, dan transaksi yang belum berhasil."
         actions={<OwnerButton onClick={() => void load()}><RefreshCw size={17} />Segarkan</OwnerButton>}
       />
 
@@ -146,20 +146,20 @@ export default function Page() {
       />
 
       <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Revenue Initial Rent" value={rupiahCompact(overview?.stats.revenue_initial || 0)} icon={CreditCard} tone="green" />
-        <MetricCard label="Revenue Renewal" value={rupiahCompact(overview?.stats.revenue_renewal || 0)} icon={RotateCw} tone="purple" />
-        <MetricCard label="Pending Amount" value={rupiahCompact(overview?.stats.pending_amount || 0)} icon={Clock3} tone="amber" />
-        <MetricCard label="Failed Amount" value={rupiahCompact(overview?.stats.failed_amount || 0)} icon={TriangleAlert} tone="red" />
+        <MetricCard label="Pendapatan Sewa Awal" value={rupiahCompact(overview?.stats.revenue_initial || 0)} icon={CreditCard} tone="green" />
+        <MetricCard label="Pendapatan Perpanjangan" value={rupiahCompact(overview?.stats.revenue_renewal || 0)} icon={RotateCw} tone="purple" />
+        <MetricCard label="Menunggu Dibayar" value={rupiahCompact(overview?.stats.pending_amount || 0)} icon={Clock3} tone="amber" />
+        <MetricCard label="Pembayaran Gagal" value={rupiahCompact(overview?.stats.failed_amount || 0)} icon={TriangleAlert} tone="red" />
       </div>
 
       <OwnerCard>
         <SectionHeader
-          title="Riwayat Transaksi"
-          description={`${rows.length} transaksi ditampilkan · Total terkumpul ${rupiah(overview?.stats.total_collected || 0)}`}
+          title="Riwayat Pembayaran"
+          description={`${rows.length} pembayaran ditampilkan · Total terkumpul ${rupiah(overview?.stats.total_collected || 0)}`}
           action={(
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-3 text-[#6d7b6c]" size={17} />
-              <OwnerInput value={search} onChange={setSearch} placeholder="Cari tenant, kamar, order ID..." className="w-full pl-10 sm:w-72" />
+              <OwnerInput value={search} onChange={setSearch} placeholder="Cari penyewa, kamar, atau kode pembayaran..." className="w-full pl-10 sm:w-72" />
             </div>
           )}
         />
@@ -178,7 +178,7 @@ export default function Page() {
           ))}
           {tenantId && (
             <button onClick={() => setTenantId('')} className="h-10 shrink-0 rounded-xl bg-red-50 px-4 text-sm font-bold text-red-700">
-              Hapus filter tenant
+              Hapus filter penyewa
             </button>
           )}
         </div>
@@ -188,7 +188,7 @@ export default function Page() {
         ) : error && !overview ? (
           <ErrorPanel message={error} onRetry={() => void load()} />
         ) : rows.length === 0 ? (
-          <EmptyPanel title="Transaksi tidak ditemukan" description="Ubah filter atau kata kunci untuk melihat transaksi lainnya." />
+          <EmptyPanel title="Pembayaran tidak ditemukan" description="Ubah filter atau kata kunci untuk melihat pembayaran lainnya." />
         ) : (
           <div className="grid gap-3">
             {rows.map((payment) => (
@@ -199,7 +199,7 @@ export default function Page() {
               >
                 <div>
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <StatusPill label={payment.payment_category === 'renewal' ? 'Renewal' : 'Initial Rent'} tone={payment.payment_category === 'renewal' ? 'purple' : 'blue'} />
+                    <StatusPill label={payment.payment_category === 'renewal' ? 'Perpanjangan' : 'Sewa Awal'} tone={payment.payment_category === 'renewal' ? 'purple' : 'blue'} />
                     <PaymentStatusPill status={payment.transaction_status} />
                   </div>
                   <h3 className="text-xl font-semibold">{payment.tenant?.full_name || payment.tenant?.email || 'Penyewa'}</h3>
@@ -207,7 +207,7 @@ export default function Page() {
                 </div>
 
                 <div>
-                  <p className="text-sm text-[#3d4a3d]">Order ID</p>
+                  <p className="text-sm text-[#3d4a3d]">Kode pembayaran</p>
                   <p className="mt-1 break-all text-sm font-semibold">{payment.order_id}</p>
                   <p className="mt-3 text-sm text-[#3d4a3d]">Metode</p>
                   <p className="mt-1 text-sm font-semibold">{payment.payment_type || '-'}</p>

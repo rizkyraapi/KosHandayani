@@ -73,6 +73,16 @@ function paymentStatusLabel(application: RentalApplication, t: Translate) {
   return t(getPaymentMetaFromApplication(application).labelKey);
 }
 
+function historyPaymentStatusLabel(status?: string | null) {
+  if (status === 'settlement' || status === 'capture') return 'Lunas';
+  if (status === 'pending') return 'Menunggu';
+  if (status === 'expire') return 'Kedaluwarsa';
+  if (status === 'cancel') return 'Dibatalkan';
+  if (status === 'deny') return 'Ditolak';
+
+  return 'Belum diperbarui';
+}
+
 function paymentTone(application: RentalApplication) {
   const paymentMeta = getPaymentMetaFromApplication(application);
 
@@ -111,7 +121,7 @@ function getCopy(locale: Locale) {
   if (locale === 'en') {
     return {
       eyebrow: 'Application review',
-      subtitle: 'Review tenant data, documents, rental details, and record your decision in one place.',
+      subtitle: 'Review tenant data, documents, rental details, and save your decision in one place.',
       submittedAt: 'Submitted',
       roomSection: 'Room information',
       roomDescription: 'Room, branch, rental schedule, and facilities selected by the tenant.',
@@ -150,9 +160,9 @@ function getCopy(locale: Locale) {
     roomSection: 'Informasi kamar',
     roomDescription: 'Kamar, cabang, jadwal sewa, dan fasilitas yang dipilih penyewa.',
     tenantDescription: 'Data kontak dan profil yang terhubung ke pengajuan ini.',
-    decisionTitle: 'Keputusan owner',
+    decisionTitle: 'Keputusan pemilik',
     decisionDescription: 'Tambahkan catatan sebelum menyetujui atau menolak pengajuan.',
-    notesLabel: 'Catatan owner',
+    notesLabel: 'Catatan pemilik',
     notesPlaceholder: 'Tambahkan catatan yang jelas untuk penyewa (opsional)...',
     approve: 'Setujui pengajuan',
     reject: 'Tolak pengajuan',
@@ -637,23 +647,23 @@ export default function Page() {
                         <WalletCards size={20} />
                       </span>
                       <div>
-                        <h2 className="text-xl font-extrabold text-[#111c2d]">Histori pembayaran</h2>
-                        <p className="mt-1 text-sm text-[#3d4a3d]">Initial rent dan renewal terkait pengajuan.</p>
+                        <h2 className="text-xl font-extrabold text-[#111c2d]">Riwayat pembayaran</h2>
+                        <p className="mt-1 text-sm text-[#3d4a3d]">Pembayaran awal dan perpanjangan yang terkait pengajuan.</p>
                       </div>
                     </div>
                     <div className="grid gap-3">
                       {(application.payment_history || []).length === 0 ? (
                         <EmptyState
-                          title="Belum ada histori pembayaran"
-                          description="Initial rent dan renewal yang terkait pengajuan ini akan tampil di sini."
+                          title="Belum ada riwayat pembayaran"
+                          description="Pembayaran awal dan perpanjangan yang terkait pengajuan ini akan tampil di sini."
                         />
                       ) : application.payment_history?.map((historyPayment) => (
                         <div key={historyPayment.id} className="rounded-xl border border-[#e7eeff] bg-[#f9f9ff] p-4">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="rounded-full bg-[#e7eeff] px-3 py-1 text-xs font-bold text-[#3d4a3d]">
-                              {historyPayment.payment_category === 'renewal' ? 'Renewal' : 'Initial Rent'}
+                              {historyPayment.payment_category === 'renewal' ? 'Perpanjangan' : 'Sewa Awal'}
                             </span>
-                            <span className="text-xs font-bold uppercase text-[#006e2f]">{historyPayment.transaction_status}</span>
+                            <span className="text-xs font-bold uppercase text-[#006e2f]">{historyPaymentStatusLabel(historyPayment.transaction_status)}</span>
                           </div>
                           <p className="mt-3 text-lg font-extrabold text-[#111c2d]">{formatRupiah(historyPayment.gross_amount)}</p>
                           <p className="mt-1 break-all text-sm text-[#3d4a3d]">{historyPayment.order_id}</p>

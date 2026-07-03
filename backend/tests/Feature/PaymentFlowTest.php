@@ -413,7 +413,7 @@ class PaymentFlowTest extends TestCase
                 'gross_amount' => '4400000.00',
             ])
             ->assertStatus(409)
-            ->assertJsonPath('message', 'Pembayaran memerlukan rekonsiliasi manual karena pengajuan tidak aktif');
+            ->assertJsonPath('message', 'Pembayaran berhasil diterima, tetapi pengajuan perlu dicek oleh pengelola.');
 
         $this->assertDatabaseHas('payments', [
             'id' => $payment->id,

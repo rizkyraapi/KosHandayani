@@ -29,7 +29,7 @@ class PasswordResetFlowTest extends TestCase
             ->assertOk()
             ->assertJson([
                 'success' => true,
-                'message' => 'Jika email terdaftar, tautan reset password telah dikirim.',
+                'message' => 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.',
             ]);
 
         Notification::assertSentTo($user, ResetPasswordNotification::class);
@@ -46,7 +46,7 @@ class PasswordResetFlowTest extends TestCase
             ->assertOk()
             ->assertJson([
                 'success' => true,
-                'message' => 'Jika email terdaftar, tautan reset password telah dikirim.',
+                'message' => 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.',
             ]);
 
         Notification::assertNothingSent();
@@ -104,7 +104,7 @@ class PasswordResetFlowTest extends TestCase
             ])
             ->assertUnprocessable()
             ->assertJsonPath('success', false)
-            ->assertJsonPath('message', 'Token reset password tidak valid atau sudah kedaluwarsa.');
+            ->assertJsonPath('message', 'Tautan sudah tidak berlaku atau telah kedaluwarsa.');
     }
 
     public function test_expired_reset_token_is_rejected(): void
@@ -141,6 +141,6 @@ class PasswordResetFlowTest extends TestCase
         $this->assertStringContainsString('Reset Kata Sandi', $html);
         $this->assertStringContainsString('Kami menerima permintaan untuk mengatur ulang kata sandi akun Anda.', $html);
         $this->assertStringContainsString('KosHandayani', $html);
-        $this->assertStringContainsString('Jika Anda tidak meminta reset password, abaikan email ini.', $html);
+        $this->assertStringContainsString('Jika Anda tidak meminta pengaturan ulang kata sandi, abaikan email ini.', $html);
     }
 }

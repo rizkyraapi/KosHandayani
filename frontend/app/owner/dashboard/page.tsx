@@ -80,7 +80,7 @@ export default function Page() {
       const response = await getOwnerDashboardStats(branchScope);
       setData(response);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Gagal memuat dashboard owner.');
+      setError(loadError instanceof Error ? loadError.message : 'Ringkasan pemilik belum dapat dimuat.');
     } finally {
       setLoading(false);
     }
@@ -99,9 +99,9 @@ export default function Page() {
   return (
     <OwnerPage>
       <OwnerPageHeader
-        eyebrow="Owner Dashboard"
-        title="Pusat Monitoring Bisnis"
-        description="Pantau okupansi, pendapatan, pengeluaran, laba bersih, lifecycle tenant, renewal, dan aktivitas operasional."
+        eyebrow="Dashboard Pemilik"
+        title="Pusat Pantauan Kos"
+        description="Pantau keterisian kamar, pendapatan, pengeluaran, laba bersih, masa sewa penyewa, perpanjangan, dan aktivitas harian."
         actions={(
           <>
             <OwnerButton href="/owner/reports" variant="secondary">
@@ -125,7 +125,7 @@ export default function Page() {
       />
 
       {loading && !data ? (
-        <LoadingPanel label="Menyusun metrik bisnis terbaru..." />
+        <LoadingPanel label="Menyiapkan ringkasan terbaru..." />
       ) : error && !data ? (
         <ErrorPanel message={error} onRetry={() => void load()} />
       ) : data ? (
@@ -133,7 +133,7 @@ export default function Page() {
           {error && <ErrorPanel message={error} onRetry={() => void load()} />}
 
           <section>
-            <SectionHeader title="Kinerja Keuangan Bulan Ini" description="Laba bersih dihitung dari revenue sukses dikurangi pengeluaran tercatat." />
+            <SectionHeader title="Kinerja Keuangan Bulan Ini" description="Laba bersih dihitung dari pendapatan yang sudah diterima dikurangi pengeluaran tercatat." />
             <div className="grid gap-4 sm:grid-cols-3">
               <MetricCard label="Pendapatan" value={rupiahCompact(data.financial.revenue)} icon={CircleDollarSign} tone="green" />
               <MetricCard label="Pengeluaran" value={rupiahCompact(data.financial.expense)} icon={WalletCards} tone="red" href="/owner/expenses" />
@@ -147,19 +147,19 @@ export default function Page() {
           </section>
 
           <OwnerCard>
-            <SectionHeader title="Revenue vs Expense" description={`Perbandingan bulanan tahun ${new Date(data.generated_at).getFullYear()}.`} />
+            <SectionHeader title="Pendapatan vs Pengeluaran" description={`Perbandingan bulanan tahun ${new Date(data.generated_at).getFullYear()}.`} />
             <div className="overflow-x-auto">
               <div className="flex min-w-[760px] items-end gap-3 border-b border-[#d8e3fb] px-2 pt-8">
                 {data.monthly_financial_trend.map((item) => (
                   <div key={item.month} className="flex min-w-0 flex-1 flex-col items-center">
                     <div className="flex h-56 w-full items-end justify-center gap-1">
                       <div
-                        title={`Revenue ${rupiah(item.revenue)}`}
+                        title={`Pendapatan ${rupiah(item.revenue)}`}
                         className="w-5 rounded-t-md bg-[#006e2f]"
                         style={{ height: `${item.revenue > 0 ? Math.max(2, (item.revenue / maxFinancialValue) * 100) : 0}%` }}
                       />
                       <div
-                        title={`Expense ${rupiah(item.expense)}`}
+                        title={`Pengeluaran ${rupiah(item.expense)}`}
                         className="w-5 rounded-t-md bg-red-500"
                         style={{ height: `${item.expense > 0 ? Math.max(2, (item.expense / maxFinancialValue) * 100) : 0}%` }}
                       />
@@ -170,49 +170,49 @@ export default function Page() {
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-5 text-sm">
-              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-[#006e2f]" />Revenue</span>
-              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-red-500" />Expense</span>
+              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-[#006e2f]" />Pendapatan</span>
+              <span className="inline-flex items-center gap-2"><span className="h-3 w-3 rounded bg-red-500" />Pengeluaran</span>
             </div>
           </OwnerCard>
 
           <section>
-            <SectionHeader title="Statistik Utama" description="Okupansi dihitung dari room occupancy aktif, bukan sekadar flag kamar." />
+            <SectionHeader title="Statistik Utama" description="Keterisian dihitung dari kamar yang sedang dihuni, bukan hanya dari status kamar." />
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard label="Total Unit" value={data.units.total} icon={BedDouble} tone="blue" />
               <MetricCard label="Unit Terisi" value={data.units.occupied} icon={Home} tone="green" />
-              <MetricCard label="Unit Kosong" value={data.units.vacant} icon={DoorOpen} tone="amber" />
-              <MetricCard label="Occupancy Rate" value={`${data.units.occupancy_rate}%`} icon={Building2} tone="purple" hint={`${data.units.maintenance} unit maintenance`} />
+              <MetricCard label="Unit Tersedia" value={data.units.vacant} icon={DoorOpen} tone="blue" />
+              <MetricCard label="Tingkat Keterisian" value={`${data.units.occupancy_rate}%`} icon={Building2} tone="purple" hint={`${data.units.maintenance} unit dalam perawatan`} />
             </div>
           </section>
 
           <section>
-            <SectionHeader title="Pendapatan" description="Hanya transaksi settlement/capture yang dihitung sebagai revenue." />
+            <SectionHeader title="Pendapatan" description="Hanya pembayaran yang sudah berhasil yang dihitung sebagai pendapatan." />
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard label="Bulan Ini" value={rupiahCompact(data.revenue.this_month)} icon={CalendarClock} tone="green" />
               <MetricCard label="Total Pendapatan" value={rupiahCompact(data.revenue.total)} icon={CircleDollarSign} tone="blue" />
-              <MetricCard label="Renewal" value={rupiahCompact(data.revenue.renewal)} icon={RefreshCw} tone="purple" />
-              <MetricCard label="Initial Rent" value={rupiahCompact(data.revenue.initial)} icon={CreditCard} tone="green" />
+              <MetricCard label="Perpanjangan" value={rupiahCompact(data.revenue.renewal)} icon={RefreshCw} tone="purple" />
+              <MetricCard label="Sewa Awal" value={rupiahCompact(data.revenue.initial)} icon={CreditCard} tone="green" />
             </div>
           </section>
 
           <div className="grid gap-8 xl:grid-cols-[1.15fr_0.85fr]">
             <section>
-              <SectionHeader title="Lifecycle Tenant" description="Prioritas berdasarkan jarak tanggal akhir occupancy aktif." />
+              <SectionHeader title="Masa Sewa Penyewa" description="Prioritas berdasarkan sisa waktu sewa yang sedang aktif." />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 xl:grid-cols-2 2xl:grid-cols-5">
-                <MetricCard label="Tenant Aktif" value={data.tenants.active} icon={UsersRound} tone="green" href="/owner/tenants" />
+                <MetricCard label="Penyewa Aktif" value={data.tenants.active} icon={UsersRound} tone="green" href="/owner/tenants" />
                 <MetricCard label="H-30" value={data.tenants.h30} icon={Clock3} tone="amber" href="/owner/tenants?status=h30" />
                 <MetricCard label="H-7" value={data.tenants.h7} icon={AlertTriangle} tone="orange" href="/owner/tenants?status=h7" />
                 <MetricCard label="H-1" value={data.tenants.h1} icon={FileClock} tone="red" href="/owner/tenants?status=h1" />
-                <MetricCard label="Overdue" value={data.tenants.overdue} icon={XCircle} tone="red" href="/owner/tenants?status=overdue" />
+                <MetricCard label="Terlambat" value={data.tenants.overdue} icon={XCircle} tone="red" href="/owner/tenants?status=overdue" />
               </div>
             </section>
 
             <section>
-              <SectionHeader title="Renewal Monitoring" description="Status pembayaran perpanjangan terbaru." />
+              <SectionHeader title="Perpanjangan Sewa" description="Status pembayaran perpanjangan terbaru." />
               <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
-                <MetricCard label="Renewal Pending" value={data.renewals.pending} icon={Clock3} tone="amber" href="/owner/payments?filter=renewal-pending" />
-                <MetricCard label="Renewal Berhasil" value={data.renewals.successful} icon={CheckCircle2} tone="green" href="/owner/payments?filter=renewal-success" />
-                <MetricCard label="Renewal Gagal" value={data.renewals.failed} icon={XCircle} tone="red" href="/owner/payments?filter=renewal-failed" />
+                <MetricCard label="Menunggu Dibayar" value={data.renewals.pending} icon={Clock3} tone="amber" href="/owner/payments?filter=renewal-pending" />
+                <MetricCard label="Berhasil" value={data.renewals.successful} icon={CheckCircle2} tone="green" href="/owner/payments?filter=renewal-success" />
+                <MetricCard label="Gagal" value={data.renewals.failed} icon={XCircle} tone="red" href="/owner/payments?filter=renewal-failed" />
               </div>
             </section>
           </div>
@@ -226,14 +226,14 @@ export default function Page() {
             <OwnerCard>
               <SectionHeader
                 title="Aktivitas Terbaru"
-                description="Pengajuan, pembayaran, renewal, dan reminder."
+                description="Pengajuan, pembayaran, perpanjangan, dan pengingat."
                 action={<Link href="/owner/rental-applications" className="text-sm font-bold text-[#006e2f]">Lihat semua</Link>}
               />
               <div className="space-y-1">
                 {data.activities.length === 0 ? (
                   <EmptyPanel
                     title="Belum ada aktivitas terbaru"
-                    description="Aktivitas pengajuan, pembayaran, renewal, dan reminder akan muncul di sini."
+                    description="Aktivitas pengajuan, pembayaran, perpanjangan, dan pengingat akan muncul di sini."
                   />
                 ) : data.activities.map((activity, index) => (
                   <Link key={activity.id} href={activity.href} className="group flex gap-4 py-4">
@@ -258,11 +258,11 @@ export default function Page() {
           </div>
 
           <OwnerCard>
-            <SectionHeader title="Statistik Cabang" description="Unit, okupansi, revenue, expense, laba bersih, dan tenant aktif per cabang." />
+            <SectionHeader title="Statistik Cabang" description="Unit, keterisian, pendapatan, pengeluaran, laba bersih, dan penyewa aktif per cabang." />
             {data.branches.length === 0 ? (
               <EmptyPanel
                 title="Belum ada data cabang"
-                description="Statistik cabang akan tampil setelah kamar, occupancy, dan transaksi tersedia."
+                description="Statistik cabang akan tampil setelah kamar, data sewa, dan pembayaran tersedia."
               />
             ) : (
               <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
@@ -280,14 +280,14 @@ export default function Page() {
                     <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
                       <div><p className="text-[#3d4a3d]">Jumlah kamar</p><p className="mt-1 text-lg font-bold">{branch.room_count}</p></div>
                       <div><p className="text-[#3d4a3d]">Kamar terisi</p><p className="mt-1 text-lg font-bold">{branch.occupied_units}</p></div>
-                      <div><p className="text-[#3d4a3d]">Revenue</p><p className="mt-1 text-lg font-bold">{rupiah(branch.revenue)}</p></div>
-                      <div><p className="text-[#3d4a3d]">Expense</p><p className="mt-1 text-lg font-bold text-red-700">{rupiah(branch.expense)}</p></div>
+                      <div><p className="text-[#3d4a3d]">Pendapatan</p><p className="mt-1 text-lg font-bold">{rupiah(branch.revenue)}</p></div>
+                      <div><p className="text-[#3d4a3d]">Pengeluaran</p><p className="mt-1 text-lg font-bold text-red-700">{rupiah(branch.expense)}</p></div>
                       <div><p className="text-[#3d4a3d]">Laba bersih</p><p className="mt-1 text-lg font-bold">{rupiah(branch.net_profit)}</p></div>
-                      <div><p className="text-[#3d4a3d]">Tenant aktif</p><p className="mt-1 text-lg font-bold">{branch.active_tenants}</p></div>
+                      <div><p className="text-[#3d4a3d]">Penyewa aktif</p><p className="mt-1 text-lg font-bold">{branch.active_tenants}</p></div>
                     </div>
                     <div className="mt-5">
                       <div className="mb-2 flex justify-between text-sm font-semibold">
-                        <span>Occupancy rate</span>
+                        <span>Tingkat keterisian</span>
                         <span className="text-[#006e2f]">{branch.occupancy_rate}%</span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-[#e7eeff]">
@@ -304,9 +304,9 @@ export default function Page() {
             <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <p className="text-sm font-bold uppercase tracking-[0.1em] text-white/70">Antrian operasional</p>
-                <h2 className="mt-2 text-2xl font-semibold text-white">Review pengajuan dan pembayaran berikutnya</h2>
+                <h2 className="mt-2 text-2xl font-semibold text-white">Tinjau pengajuan dan pembayaran berikutnya</h2>
                 <p className="mt-2 text-base text-white/80">
-                  {data.applications.pending_review} menunggu review · {data.applications.awaiting_payment} menunggu pembayaran
+                  {data.applications.pending_review} menunggu ditinjau · {data.applications.awaiting_payment} menunggu pembayaran
                 </p>
               </div>
               <OwnerButton href="/owner/rental-applications" variant="secondary">

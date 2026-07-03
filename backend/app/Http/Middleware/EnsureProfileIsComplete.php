@@ -14,7 +14,7 @@ class EnsureProfileIsComplete
 
         if (! $user || $user->role !== 'tenant' || ! $user->isProfileComplete()) {
             return response()->json([
-                'message' => 'Lengkapi profil terlebih dahulu',
+                'message' => 'Lengkapi profil terlebih dahulu.',
             ], 403);
         }
 

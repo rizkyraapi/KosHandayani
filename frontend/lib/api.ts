@@ -34,6 +34,9 @@ export interface ApiBranch {
   city?: string | null;
   address?: string | null;
   description?: string | null;
+  cover_image?: string | null;
+  cover_image_url?: string | null;
+  maps_url?: string | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -60,6 +63,28 @@ function normalizeBranch(value: unknown): ApiBranch | null {
     city: typeof value.city === 'string' ? value.city : null,
     address: typeof value.address === 'string' ? value.address : null,
     description: typeof value.description === 'string' ? value.description : null,
+    cover_image: typeof value.cover_image === 'string' ? value.cover_image : null,
+    cover_image_url: typeof value.cover_image_url === 'string' ? value.cover_image_url : null,
+    maps_url: typeof value.maps_url === 'string' ? value.maps_url : null,
+  };
+}
+
+export type OwnerBranch = ApiBranch & {
+  room_count: number;
+  available_room_count: number;
+  occupied_room_count: number;
+};
+
+function normalizeOwnerBranch(value: unknown): OwnerBranch | null {
+  const branch = normalizeBranch(value);
+
+  if (!branch || !isRecord(value)) return null;
+
+  return {
+    ...branch,
+    room_count: finiteNumber(value.room_count),
+    available_room_count: finiteNumber(value.available_room_count),
+    occupied_room_count: finiteNumber(value.occupied_room_count),
   };
 }
 
@@ -140,7 +165,7 @@ export async function createRoom(payload: CreateRoomPayload): Promise<ApiRoom> {
   const { data } = await apiClient.post<CreateRoomResponse>('/rooms', formData);
 
   if (!data.data) {
-    throw new Error('Data kamar tidak ditemukan.');
+    throw new Error('Kamar belum dapat dimuat.');
   }
 
   return data.data;
@@ -175,7 +200,7 @@ export async function updateRoom(id: number | string, payload: UpdateRoomPayload
   const { data } = await apiClient.post<CreateRoomResponse>(`/rooms/${id}`, formData);
 
   if (!data.data) {
-    throw new Error('Data kamar tidak ditemukan.');
+    throw new Error('Kamar belum dapat dimuat.');
   }
 
   return data.data;
@@ -202,7 +227,7 @@ function unwrapProfile(response: ProfileResponse) {
   const profile = response.data ?? response.user;
 
   if (!profile) {
-    throw new Error('Data profil tidak ditemukan.');
+    throw new Error('Profil belum dapat dimuat.');
   }
 
   return profile;
@@ -382,6 +407,58 @@ function unwrapData<T>(response: ApiEnvelope<T>, fallbackMessage: string): T {
   return response.data;
 }
 
+export type UpdateBranchPayload = {
+  branch_name: string;
+  city?: string;
+  address?: string;
+  description?: string;
+  maps_url?: string;
+  cover_image?: File | null;
+};
+
+export async function getOwnerBranches(): Promise<OwnerBranch[]> {
+  const { data } = await apiClient.get<ApiEnvelope<unknown[]>>('/owner/branches');
+  const branches = unwrapData(data, 'Data cabang belum dapat dimuat.');
+
+  return Array.isArray(branches)
+    ? branches.map(normalizeOwnerBranch).filter((branch): branch is OwnerBranch => branch !== null)
+    : [];
+}
+
+export async function getOwnerBranch(id: number | string): Promise<OwnerBranch> {
+  const { data } = await apiClient.get<ApiEnvelope<unknown>>(`/owner/branches/${id}`);
+  const branch = normalizeOwnerBranch(unwrapData(data, 'Data cabang belum dapat dimuat.'));
+
+  if (!branch) {
+    throw new Error('Data cabang belum dapat dimuat.');
+  }
+
+  return branch;
+}
+
+export async function updateOwnerBranch(id: number | string, payload: UpdateBranchPayload): Promise<OwnerBranch> {
+  const formData = new FormData();
+  formData.append('_method', 'PUT');
+  formData.append('branch_name', payload.branch_name);
+  formData.append('city', payload.city || '');
+  formData.append('address', payload.address || '');
+  formData.append('description', payload.description || '');
+  formData.append('maps_url', payload.maps_url || '');
+
+  if (payload.cover_image) {
+    formData.append('cover_image', payload.cover_image);
+  }
+
+  const { data } = await apiClient.post<ApiEnvelope<unknown>>(`/owner/branches/${id}`, formData);
+  const branch = normalizeOwnerBranch(unwrapData(data, 'Data cabang belum dapat dimuat.'));
+
+  if (!branch) {
+    throw new Error('Data cabang belum dapat dimuat.');
+  }
+
+  return branch;
+}
+
 export async function createRentalApplication(payload: CreateRentalApplicationPayload): Promise<RentalApplication> {
   const formData = new FormData();
   formData.append('room_id', String(payload.room_id));
@@ -392,25 +469,25 @@ export async function createRentalApplication(payload: CreateRentalApplicationPa
 
   const { data } = await apiClient.post<ApiEnvelope<RentalApplication>>('/rental-applications', formData);
 
-  return unwrapData(data, 'Data pengajuan sewa tidak ditemukan.');
+  return unwrapData(data, 'Pengajuan sewa belum dapat dimuat.');
 }
 
 export async function getMyRentalApplications(): Promise<RentalApplication[]> {
   const { data } = await apiClient.get<ApiEnvelope<RentalApplication[]>>('/my-rental-applications');
 
-  return unwrapData(data, 'Data pengajuan sewa tidak ditemukan.');
+  return unwrapData(data, 'Pengajuan sewa belum dapat dimuat.');
 }
 
 export async function getMyRentalApplication(id: number | string): Promise<RentalApplication> {
   const { data } = await apiClient.get<ApiEnvelope<RentalApplication>>(`/my-rental-applications/${id}`);
 
-  return unwrapData(data, 'Detail pengajuan sewa tidak ditemukan.');
+  return unwrapData(data, 'Detail pengajuan sewa belum dapat dimuat.');
 }
 
 export async function cancelMyRentalApplication(id: number | string): Promise<RentalApplication> {
   const { data } = await apiClient.post<ApiEnvelope<RentalApplication>>(`/my-rental-applications/${id}/cancel`);
 
-  return unwrapData(data, 'Pengajuan sewa tidak ditemukan.');
+  return unwrapData(data, 'Pengajuan sewa belum dapat dimuat.');
 }
 
 export async function createPayment(rentalApplicationId: number): Promise<{ snap_token: string; order_id: string }> {
@@ -419,7 +496,7 @@ export async function createPayment(rentalApplicationId: number): Promise<{ snap
   });
 
   if (!data.snap_token || !data.order_id) {
-    throw new Error(data.message ?? 'Token pembayaran tidak ditemukan.');
+    throw new Error(data.message ?? 'Jendela pembayaran belum siap. Silakan coba lagi.');
   }
 
   return {
@@ -431,7 +508,7 @@ export async function createPayment(rentalApplicationId: number): Promise<{ snap
 export async function getRenewalContext(): Promise<RenewalContext> {
   const { data } = await apiClient.get<ApiEnvelope<RenewalContext>>('/payments/renewal-context');
 
-  return unwrapData(data, 'Data perpanjangan sewa tidak ditemukan.');
+  return unwrapData(data, 'Data perpanjangan sewa belum dapat dimuat.');
 }
 
 export async function createRenewalPayment(durationMonths: number): Promise<{ snap_token: string; order_id: string; payment?: Payment }> {
@@ -440,7 +517,7 @@ export async function createRenewalPayment(durationMonths: number): Promise<{ sn
   });
 
   if (!data.snap_token || !data.order_id) {
-    throw new Error(data.message ?? 'Token pembayaran perpanjangan tidak ditemukan.');
+    throw new Error(data.message ?? 'Jendela pembayaran perpanjangan belum siap. Silakan coba lagi.');
   }
 
   return {
@@ -453,13 +530,13 @@ export async function createRenewalPayment(durationMonths: number): Promise<{ sn
 export async function getMyPayments(): Promise<Payment[]> {
   const { data } = await apiClient.get<ApiEnvelope<Payment[]>>('/my-payments');
 
-  return unwrapData(data, 'Data tagihan tidak ditemukan.');
+  return unwrapData(data, 'Tagihan belum dapat dimuat.');
 }
 
 export async function getPayment(id: number | string): Promise<Payment> {
   const { data } = await apiClient.get<ApiEnvelope<Payment>>(`/payments/${id}`);
 
-  return unwrapData(data, 'Detail pembayaran tidak ditemukan.');
+  return unwrapData(data, 'Detail pembayaran belum dapat dimuat.');
 }
 
 export async function downloadPaymentReceipt(paymentId: number | string): Promise<{
@@ -486,7 +563,7 @@ export async function syncPaymentStatus(orderId: string): Promise<Payment> {
     order_id: orderId,
   });
 
-  return unwrapData(data, 'Status pembayaran tidak ditemukan.');
+  return unwrapData(data, 'Status pembayaran belum dapat diperbarui.');
 }
 
 export async function resendEmailVerification(): Promise<ApiEnvelope<null>> {
@@ -504,13 +581,13 @@ export async function getEmailVerificationStatus(): Promise<{ verified: boolean 
 export async function getOwnerRentalApplications(): Promise<RentalApplication[]> {
   const { data } = await apiClient.get<ApiEnvelope<RentalApplication[]>>('/owner/rental-applications');
 
-  return unwrapData(data, 'Data pengajuan sewa tidak ditemukan.');
+  return unwrapData(data, 'Pengajuan sewa belum dapat dimuat.');
 }
 
 export async function getOwnerRentalApplication(id: number | string): Promise<RentalApplication> {
   const { data } = await apiClient.get<ApiEnvelope<RentalApplication>>(`/owner/rental-applications/${id}`);
 
-  return unwrapData(data, 'Detail pengajuan sewa tidak ditemukan.');
+  return unwrapData(data, 'Detail pengajuan sewa belum dapat dimuat.');
 }
 
 export async function updateOwnerRentalApplication(
@@ -519,7 +596,7 @@ export async function updateOwnerRentalApplication(
 ): Promise<RentalApplication> {
   const { data } = await apiClient.put<ApiEnvelope<RentalApplication>>(`/owner/rental-applications/${id}`, payload);
 
-  return unwrapData(data, 'Data pengajuan sewa tidak ditemukan.');
+  return unwrapData(data, 'Pengajuan sewa belum dapat dimuat.');
 }
 
 export type OwnerLifecycleStatus = 'active' | 'h30' | 'h7' | 'h1' | 'overdue';
@@ -977,7 +1054,7 @@ export async function getOwnerDashboardStats(branchId: OwnerBranchScope = 'all')
     params: ownerBranchParams(branchId),
   });
 
-  return unwrapData(data, 'Data dashboard owner tidak ditemukan.');
+  return unwrapData(data, 'Ringkasan pemilik belum dapat dimuat.');
 }
 
 export async function getOwnerRoomsOverview(branchId: OwnerBranchScope = 'all'): Promise<OwnerRoomOverview[]> {
@@ -985,7 +1062,7 @@ export async function getOwnerRoomsOverview(branchId: OwnerBranchScope = 'all'):
     params: ownerBranchParams(branchId),
   });
 
-  return unwrapData(data, 'Data monitoring kamar owner tidak ditemukan.');
+  return unwrapData(data, 'Data kamar belum dapat dimuat.');
 }
 
 export async function getOwnerApplicationMonitoring(branchId: OwnerBranchScope = 'all'): Promise<OwnerApplicationMonitoring> {
@@ -993,7 +1070,7 @@ export async function getOwnerApplicationMonitoring(branchId: OwnerBranchScope =
     params: ownerBranchParams(branchId),
   });
 
-  return unwrapData(data, 'Data monitoring pengajuan owner tidak ditemukan.');
+  return unwrapData(data, 'Data pengajuan sewa belum dapat dimuat.');
 }
 
 export async function getOwnerPayments(branchId: OwnerBranchScope = 'all'): Promise<OwnerPaymentOverview> {
@@ -1001,7 +1078,7 @@ export async function getOwnerPayments(branchId: OwnerBranchScope = 'all'): Prom
     params: ownerBranchParams(branchId),
   });
 
-  return unwrapData(data, 'Data pembayaran owner tidak ditemukan.');
+  return unwrapData(data, 'Data pembayaran belum dapat dimuat.');
 }
 
 export async function getOwnerTenants(branchId: OwnerBranchScope = 'all'): Promise<OwnerTenantOccupancy[]> {
@@ -1009,7 +1086,7 @@ export async function getOwnerTenants(branchId: OwnerBranchScope = 'all'): Promi
     params: ownerBranchParams(branchId),
   });
 
-  return unwrapData(data, 'Data penyewa aktif tidak ditemukan.');
+  return unwrapData(data, 'Data penyewa aktif belum dapat dimuat.');
 }
 
 export type OwnerExpenseFilters = {
@@ -1023,7 +1100,7 @@ export async function getOwnerExpenses(filters?: OwnerExpenseFilters): Promise<O
   const { data } = await apiClient.get<ApiEnvelope<unknown>>('/owner/expenses', { params: filters });
 
   return normalizeOwnerExpenseOverview(
-    unwrapData(data, 'Data pengeluaran owner tidak ditemukan.'),
+    unwrapData(data, 'Data pengeluaran belum dapat dimuat.'),
     filters,
   );
 }
@@ -1064,7 +1141,7 @@ export async function createOwnerExpense(payload: CreateExpensePayload): Promise
   const expense = normalizeOwnerExpense(unwrapData(data, 'Pengeluaran gagal disimpan.'));
 
   if (!expense) {
-    throw new Error('Respons pengeluaran tidak valid.');
+    throw new Error('Pengeluaran berhasil disimpan, tetapi datanya belum dapat ditampilkan. Silakan segarkan halaman.');
   }
 
   return expense;
@@ -1075,7 +1152,7 @@ export async function getOwnerExpense(id: number | string): Promise<OwnerExpense
   const expense = normalizeOwnerExpense(unwrapData(data, 'Detail pengeluaran tidak ditemukan.'));
 
   if (!expense) {
-    throw new Error('Respons detail pengeluaran tidak valid.');
+    throw new Error('Detail pengeluaran belum dapat ditampilkan. Silakan coba lagi.');
   }
 
   return expense;
@@ -1092,7 +1169,7 @@ export async function updateOwnerExpense(
   const expense = normalizeOwnerExpense(unwrapData(data, 'Pengeluaran gagal diperbarui.'));
 
   if (!expense) {
-    throw new Error('Respons pengeluaran yang diperbarui tidak valid.');
+    throw new Error('Pengeluaran berhasil diperbarui, tetapi datanya belum dapat ditampilkan. Silakan segarkan halaman.');
   }
 
   return expense;
@@ -1111,7 +1188,7 @@ export type OwnerReportFilters = {
 export async function getOwnerReport(filters?: OwnerReportFilters): Promise<OwnerReport> {
   const { data } = await apiClient.get<ApiEnvelope<OwnerReport>>('/owner/reports', { params: filters });
 
-  return unwrapData(data, 'Data laporan owner tidak ditemukan.');
+  return unwrapData(data, 'Data laporan belum dapat dimuat.');
 }
 
 export async function exportOwnerReportPdf(filters?: OwnerReportFilters): Promise<{

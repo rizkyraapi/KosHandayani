@@ -71,8 +71,8 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => $verificationEmailSent
-                ? 'Register berhasil'
-                : 'Register berhasil. Email verifikasi belum dapat dikirim, silakan kirim ulang dari halaman profil.',
+                ? 'Pendaftaran berhasil'
+                : 'Pendaftaran berhasil. Email verifikasi belum dapat dikirim, silakan kirim ulang dari halaman profil.',
             'token' => $token,
             'user' => $this->authUser($user),
         ]);
@@ -116,7 +116,7 @@ class AuthController extends Controller
         return response()->json([
 
             'success' => true,
-            'message' => 'Login berhasil',
+            'message' => 'Masuk berhasil',
 
             'token' => $token,
             'user' => $this->authUser($user),
@@ -137,7 +137,7 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Logout berhasil',
+            'message' => 'Keluar berhasil',
         ]);
     }
 

@@ -105,7 +105,7 @@ export class AuthError extends Error {
 
 function normalizeUser(user?: ApiUser): AuthUser {
   if (!user || !isUserRole(user.role)) {
-    throw new AuthError('Role user tidak valid.');
+    throw new AuthError('Akun tidak dapat dikenali. Silakan masuk kembali.');
   }
 
   return {
@@ -206,20 +206,48 @@ export function getRedirectPathForRole(role: UserRole) {
   return getRoleDashboardPath(role);
 }
 
-export function getAuthErrorMessage(error: unknown, fallback = 'Terjadi kesalahan. Silakan coba lagi.') {
+function friendlyErrorMessage(message?: string) {
+  if (!message) return undefined;
+
+  const lowerMessage = message.toLowerCase();
+
+  if (lowerMessage.includes('validation failed')) {
+    return 'Mohon lengkapi data yang masih kosong.';
+  }
+
+  if (lowerMessage.includes('unauthorized') || lowerMessage.includes('unauthenticated')) {
+    return 'Sesi Anda telah berakhir. Silakan masuk kembali.';
+  }
+
+  if (lowerMessage.includes('forbidden')) {
+    return 'Anda tidak memiliki akses untuk melakukan tindakan ini.';
+  }
+
+  if (lowerMessage.includes('internal server error')) {
+    return 'Terjadi kendala. Silakan coba lagi.';
+  }
+
+  if (lowerMessage.includes('token reset password') || lowerMessage.includes('token tidak valid')) {
+    return 'Tautan sudah tidak berlaku atau telah kedaluwarsa.';
+  }
+
+  return message;
+}
+
+export function getAuthErrorMessage(error: unknown, fallback = 'Terjadi kendala. Silakan coba lagi.') {
   if (error instanceof AuthError) {
-    return error.message;
+    return friendlyErrorMessage(error.message) ?? fallback;
   }
 
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as { message?: string; errors?: Record<string, string[]> } | undefined;
     const firstError = data?.errors ? Object.values(data.errors).flat()[0] : undefined;
 
-    return firstError ?? data?.message ?? fallback;
+    return friendlyErrorMessage(firstError ?? data?.message) ?? fallback;
   }
 
   if (error instanceof Error) {
-    return error.message;
+    return friendlyErrorMessage(error.message) ?? fallback;
   }
 
   return fallback;

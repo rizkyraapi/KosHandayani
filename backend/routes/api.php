@@ -57,16 +57,23 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/my-rental-applications/{id}', [RentalApplicationController::class, 'myApplicationDetail'])->whereNumber('id');
         Route::post('/my-rental-applications/{id}/cancel', [RentalApplicationController::class, 'cancelMyApplication'])->whereNumber('id');
 
-        Route::post('/payments/create', [PaymentController::class, 'create'])->middleware('verified.email');
+        Route::post('/payments/create', [PaymentController::class, 'create'])
+            ->middleware(['verified.email', 'throttle:10,1']);
         Route::get('/payments/renewal-context', [PaymentController::class, 'renewalContext']);
-        Route::post('/payments/renewal/create', [PaymentController::class, 'createRenewal'])->middleware('verified.email');
-        Route::post('/payments/sync-status', [PaymentController::class, 'syncStatus']);
+        Route::post('/payments/renewal/create', [PaymentController::class, 'createRenewal'])
+            ->middleware(['verified.email', 'throttle:10,1']);
+        Route::post('/payments/sync-status', [PaymentController::class, 'syncStatus'])
+            ->middleware('throttle:20,1');
         Route::get('/my-payments', [PaymentController::class, 'index']);
         Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->whereNumber('payment');
         Route::get('/payments/{id}', [PaymentController::class, 'show'])->whereNumber('id');
     });
 
     Route::middleware('role:owner')->group(function () {
+        Route::get('/owner/branches', [BranchController::class, 'ownerIndex']);
+        Route::get('/owner/branches/{branch}', [BranchController::class, 'ownerShow'])->whereNumber('branch');
+        Route::put('/owner/branches/{branch}', [BranchController::class, 'ownerUpdate'])->whereNumber('branch');
+        Route::post('/owner/branches/{branch}', [BranchController::class, 'ownerUpdate'])->whereNumber('branch');
         Route::get('/owner/rental-applications', [RentalApplicationController::class, 'ownerIndex']);
         Route::get('/owner/rental-applications/{id}', [RentalApplicationController::class, 'ownerShow'])->whereNumber('id');
         Route::put('/owner/rental-applications/{id}', [RentalApplicationController::class, 'ownerUpdate'])->whereNumber('id');

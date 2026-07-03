@@ -381,31 +381,23 @@ export default function Page() {
                     }}
                   >
                     {t('auth.termsPrefix')}{' '}
-                    <a
-                      href="#"
+                    <span
                       style={{
                         color: colors.primary,
                         fontWeight: 600,
-                        textDecoration: 'none',
                       }}
-                      onMouseOver={(e) => (e.currentTarget.style.textDecoration = 'underline')}
-                      onMouseOut={(e) => (e.currentTarget.style.textDecoration = 'none')}
                     >
                       {t('auth.terms')}
-                    </a>{' '}
+                    </span>{' '}
                     {' '}{t('auth.and')}{' '}
-                    <a
-                      href="#"
+                    <span
                       style={{
                         color: colors.primary,
                         fontWeight: 600,
-                        textDecoration: 'none',
                       }}
-                      onMouseOver={(e) => (e.currentTarget.style.textDecoration = 'underline')}
-                      onMouseOut={(e) => (e.currentTarget.style.textDecoration = 'none')}
                     >
                       {t('auth.privacy')}
-                    </a>{' '}
+                    </span>{' '}
                     {t('auth.termsSuffix')}
                   </label>
                 </div>
@@ -504,7 +496,7 @@ export default function Page() {
                 marginRight: 'auto',
               }}
             >
-              © 2026 KosHandayani. Digital Concierge Property Management.
+              © 2026 KosHandayani. Pengelolaan kos digital.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
               <LanguageSwitcher compact />

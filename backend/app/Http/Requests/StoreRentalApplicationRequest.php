@@ -70,7 +70,7 @@ class StoreRentalApplicationRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'Validasi pengajuan sewa gagal',
+            'message' => 'Mohon lengkapi data pengajuan sewa.',
             'data' => [
                 'errors' => $validator->errors(),
             ],
@@ -81,7 +81,7 @@ class StoreRentalApplicationRequest extends FormRequest
     {
         throw new HttpResponseException(response()->json([
             'success' => false,
-            'message' => 'Hanya tenant yang dapat membuat pengajuan sewa',
+            'message' => 'Hanya penyewa yang dapat membuat pengajuan sewa.',
             'data' => null,
         ], 403));
     }

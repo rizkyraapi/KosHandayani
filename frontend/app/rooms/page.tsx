@@ -311,7 +311,7 @@ export default function Page() {
                   { value: 'semua', label: 'Semua Status' },
                   { value: 'available', label: 'Available' },
                   { value: 'occupied', label: 'Occupied' },
-                  { value: 'maintenance', label: 'Maintenance' },
+                  { value: 'maintenance', label: 'Perawatan' },
                 ]}
               />
             </div>
@@ -537,7 +537,7 @@ export default function Page() {
         {/* Bottom bar */}
         <div className="max-w-7xl w-full mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-8 border-t border-slate-200">
           <p className="text-slate-500 text-sm leading-5">
-            © 2026 KosHandayani Digital Concierge. All rights reserved.
+            © 2026 KosHandayani. Pengelolaan kos digital.
           </p>
           <div className="flex items-center gap-1">
             <Globe size={14} className="text-slate-400" />

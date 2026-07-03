@@ -52,7 +52,7 @@ class EmailVerificationFlowTest extends TestCase
             ->assertOk()
             ->assertJson([
                 'success' => true,
-                'message' => 'Link verifikasi berhasil dikirim',
+                'message' => 'Tautan verifikasi berhasil dikirim',
             ]);
 
         Notification::assertSentTo($tenant, VerifyEmailNotification::class);
@@ -99,7 +99,7 @@ class EmailVerificationFlowTest extends TestCase
                 ])
                 ->assertOk()
                 ->assertJsonPath('success', true)
-                ->assertJsonPath('message', 'Login berhasil')
+                ->assertJsonPath('message', 'Masuk berhasil')
                 ->assertJsonPath('user.role', $role)
                 ->assertJsonPath('user.email_verified', false);
         }
@@ -162,7 +162,7 @@ class EmailVerificationFlowTest extends TestCase
             ])
             ->assertForbidden()
             ->assertJson([
-                'message' => 'Silakan verifikasi email terlebih dahulu',
+                'message' => 'Silakan verifikasi email terlebih dahulu.',
             ]);
     }
 
@@ -246,7 +246,7 @@ class EmailVerificationFlowTest extends TestCase
             ])
             ->assertForbidden()
             ->assertJson([
-                'message' => 'Silakan verifikasi email terlebih dahulu',
+                'message' => 'Silakan verifikasi email terlebih dahulu.',
             ]);
     }
 

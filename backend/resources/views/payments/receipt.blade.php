@@ -182,11 +182,11 @@
     </div>
 
     <div class="section">
-        <h2 class="section-title">Transaksi</h2>
+        <h2 class="section-title">Pembayaran</h2>
         <table class="info-table">
             <tr>
-                <td><span class="label">ID Transaksi</span><span class="value">{{ $receipt['transaction_id'] }}</span></td>
-                <td><span class="label">Order ID</span><span class="value">{{ $receipt['order_id'] }}</span></td>
+                <td><span class="label">Kode Referensi</span><span class="value">{{ $receipt['transaction_id'] }}</span></td>
+                <td><span class="label">Kode Pembayaran</span><span class="value">{{ $receipt['order_id'] }}</span></td>
             </tr>
             <tr>
                 <td><span class="label">Jenis Pembayaran</span><span class="value">{{ $receipt['payment_category'] }}</span></td>
@@ -252,7 +252,7 @@
 
     <div class="footer">
         Dokumen ini dibuat otomatis oleh KosHandayani.<br>
-        Generated at: {{ $receipt['generated_at'] }}
+        Dibuat pada: {{ $receipt['generated_at'] }}
     </div>
 </body>
 </html>

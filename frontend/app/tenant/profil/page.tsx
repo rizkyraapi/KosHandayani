@@ -334,7 +334,7 @@ function ProfileIdentityCard({
   onResendVerification: () => void;
 }) {
   const { t } = useLanguage();
-  const defaultPhotoUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName || 'Tenant')}&background=006e2f&color=ffffff&size=256&bold=true`;
+  const defaultPhotoUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName || 'Penyewa')}&background=006e2f&color=ffffff&size=256&bold=true`;
   const joinedAt = createdAt
     ? new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(new Date(createdAt))
     : '-';
@@ -368,7 +368,7 @@ function ProfileIdentityCard({
         <div style={{ display: 'inline-block', position: 'relative', marginBottom: '1rem' }}>
           <img
             src={photoUrl || defaultPhotoUrl}
-            alt="Profile photo"
+            alt="Foto profil"
             style={{
               width: '8rem',
               height: '8rem',
@@ -413,10 +413,10 @@ function ProfileIdentityCard({
         </div>
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: C.onBackground, marginBottom: '0.25rem' }}>
-          {fullName || 'Tenant'}
+          {fullName || 'Penyewa'}
         </h2>
         <p style={{ color: C.onSurfaceVariant, fontSize: '0.875rem', fontWeight: 500, marginBottom: '1rem' }}>
-          {email || 'Tenant'}
+          {email || 'Penyewa'}
         </p>
 
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>

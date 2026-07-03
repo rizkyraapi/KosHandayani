@@ -17,7 +17,7 @@
         }
     </style>
 </head>
-<body style="margin:0; padding:0; background:#f6f8f4; color:#111c2d; font-family:Inter, Arial, sans-serif;">
+<body style="margin:0; padding:0; background:#f6f8f4; color:#111c2d; font-family:Manrope, Arial, sans-serif;">
     <div style="display:none; max-height:0; overflow:hidden; opacity:0; color:transparent;">
         {{ $preheader ?? 'Informasi resmi dari KosHandayani.' }}
     </div>

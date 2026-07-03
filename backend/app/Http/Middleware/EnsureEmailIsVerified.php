@@ -14,7 +14,7 @@ class EnsureEmailIsVerified
 
         if (! $user || ! $user->hasVerifiedEmail()) {
             return response()->json([
-                'message' => 'Silakan verifikasi email terlebih dahulu',
+                'message' => 'Silakan verifikasi email terlebih dahulu.',
             ], 403);
         }
 

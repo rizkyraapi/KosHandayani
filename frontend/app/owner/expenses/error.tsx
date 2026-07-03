@@ -21,9 +21,9 @@ export default function ExpensesError({
   return (
     <OwnerPage>
       <OwnerPageHeader
-        eyebrow="Expense Management"
+        eyebrow="Pengelolaan Pengeluaran"
         title="Pengeluaran"
-        description="Halaman pengeluaran tetap aman dan dapat dimuat ulang tanpa memengaruhi data transaksi."
+        description="Halaman pengeluaran tetap aman dan dapat dimuat ulang tanpa memengaruhi data pembayaran."
       />
       <OwnerCard>
         <EmptyPanel

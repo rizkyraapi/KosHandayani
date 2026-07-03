@@ -17,9 +17,17 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'password' => 'password',
+                'role' => 'tenant',
+                'email_verified_at' => now(),
+            ],
+        );
+
+        // DemoDataSeeder is kept as a manual developer utility for testing/demo only.
+        // Run it explicitly with: php artisan db:seed --class=DemoDataSeeder
     }
 }

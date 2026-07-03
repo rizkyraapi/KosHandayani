@@ -42,7 +42,7 @@ class PaymentController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationError('Validasi pembayaran gagal', $validator->errors());
+            return $this->validationError('Mohon lengkapi data pembayaran.', $validator->errors());
         }
 
         try {
@@ -66,7 +66,7 @@ class PaymentController extends Controller
                 if (! in_array($application->payment_status, ['unpaid', 'failed'], true)) {
                     abort(response()->json([
                         'success' => false,
-                        'message' => 'Status pembayaran tidak valid untuk membuat pembayaran',
+                        'message' => 'Pembayaran belum dapat dibuat untuk pengajuan ini',
                     ], 422));
                 }
 
@@ -156,7 +156,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal membuat pembayaran Midtrans',
+                'message' => 'Jendela pembayaran belum dapat dibuat. Silakan coba lagi.',
             ], 502);
         }
 
@@ -201,7 +201,7 @@ class PaymentController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationError('Validasi perpanjangan sewa gagal', $validator->errors());
+            return $this->validationError('Mohon pilih durasi perpanjangan.', $validator->errors());
         }
 
         try {
@@ -289,7 +289,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal membuat pembayaran perpanjangan sewa',
+                'message' => 'Jendela pembayaran perpanjangan belum dapat dibuat. Silakan coba lagi.',
             ], 502);
         }
 
@@ -336,7 +336,7 @@ class PaymentController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationError('Validasi notifikasi pembayaran gagal', $validator->errors());
+            return $this->validationError('Data pembayaran belum lengkap.', $validator->errors());
         }
 
         $payload = $validator->validated();
@@ -344,7 +344,7 @@ class PaymentController extends Controller
         if (! $this->midtrans->isValidNotificationSignature($request->all())) {
             return response()->json([
                 'success' => false,
-                'message' => 'Signature notifikasi Midtrans tidak valid',
+                'message' => 'Verifikasi pembayaran tidak berhasil.',
             ], 401);
         }
 
@@ -383,7 +383,7 @@ class PaymentController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return $this->validationError('Validasi sinkronisasi pembayaran gagal', $validator->errors());
+            return $this->validationError('Mohon coba perbarui pembayaran kembali.', $validator->errors());
         }
 
         $orderId = $validator->validated()['order_id'];
@@ -415,7 +415,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyinkronkan status pembayaran',
+                'message' => 'Status pembayaran belum dapat diperbarui. Silakan coba lagi.',
             ], 502);
         }
 
@@ -541,7 +541,7 @@ class PaymentController extends Controller
         $paymentDate = $payment->settlement_time ?? $payment->paid_at ?? $payment->updated_at ?? $payment->created_at;
 
         return [
-            'status' => $payment->transaction_status === 'capture' ? 'Capture' : 'Settlement',
+            'status' => 'Lunas',
             'transaction_id' => $payment->transaction_id ?: '-',
             'order_id' => $payment->order_id ?: '-',
             'payment_category' => $payment->payment_category === Payment::CATEGORY_RENEWAL
@@ -951,7 +951,7 @@ class PaymentController extends Controller
 
             abort(response()->json([
                 'success' => false,
-                'message' => 'Pembayaran memerlukan rekonsiliasi manual karena pengajuan tidak aktif',
+                'message' => 'Pembayaran berhasil diterima, tetapi pengajuan perlu dicek oleh pengelola.',
             ], 409));
         }
 
@@ -979,7 +979,7 @@ class PaymentController extends Controller
 
             abort(response()->json([
                 'success' => false,
-                'message' => 'Pembayaran memerlukan rekonsiliasi manual karena kamar sudah ditempati',
+                'message' => 'Pembayaran berhasil diterima, tetapi kamar perlu dicek oleh pengelola.',
             ], 409));
         }
     }
@@ -1002,7 +1002,7 @@ class PaymentController extends Controller
 
         return response()->json([
             'success' => false,
-            'message' => 'Hanya tenant yang dapat mengakses pembayaran',
+            'message' => 'Hanya penyewa yang dapat mengakses pembayaran',
         ], 403);
     }
 

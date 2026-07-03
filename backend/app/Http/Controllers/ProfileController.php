@@ -36,7 +36,7 @@ class ProfileController extends Controller
         $user->update($data);
 
         return response()->json([
-            'message' => 'Profile berhasil diperbarui',
+            'message' => 'Profil berhasil diperbarui',
             'data' => $user->fresh()->toProfileArray(),
         ]);
     }

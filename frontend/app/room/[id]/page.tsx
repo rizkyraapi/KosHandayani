@@ -36,7 +36,7 @@ function statusLabel(status: ApiRoom['room_status']) {
   return {
     available: 'Available',
     occupied: 'Occupied',
-    maintenance: 'Maintenance',
+    maintenance: 'Perawatan',
   }[status];
 }
 
@@ -167,7 +167,7 @@ export default function Page() {
     }
 
     if (user.role !== 'tenant') {
-      setProfileWarning('Hanya tenant yang dapat mengajukan sewa.');
+      setProfileWarning('Hanya penyewa yang dapat mengajukan sewa.');
       setIsCheckingProfile(false);
       return;
     }
@@ -282,7 +282,7 @@ export default function Page() {
                   <RoomDetailStateCard
                     icon="inventory_2"
                     title="Belum ada fasilitas"
-                    description="Fasilitas kamar akan tampil di sini setelah dilengkapi oleh owner."
+                    description="Fasilitas kamar akan tampil di sini setelah dilengkapi oleh pemilik."
                     compact
                   />
                 )}
@@ -317,7 +317,7 @@ export default function Page() {
                     : room.room_status !== 'available'
                       ? 'Kamar Tidak Tersedia'
                       : user?.role === 'owner'
-                        ? 'Khusus Tenant'
+                        ? 'Khusus Penyewa'
                         : 'Ajukan Sewa'}
                 </button>
               </div>

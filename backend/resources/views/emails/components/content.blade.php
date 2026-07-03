@@ -5,7 +5,7 @@
     <tr>
         <td class="email-card-inner" style="padding:38px 40px 40px;">
             @isset($title)
-                <h1 class="email-title" style="margin:0; color:#111c2d; font-family:Manrope, Inter, Arial, sans-serif; font-size:30px; line-height:38px; font-weight:900; letter-spacing:0;">
+                <h1 class="email-title" style="margin:0; color:#111c2d; font-family:Manrope, Arial, sans-serif; font-size:30px; line-height:38px; font-weight:900; letter-spacing:0;">
                     {{ $title }}
                 </h1>
             @endisset

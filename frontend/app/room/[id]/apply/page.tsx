@@ -25,7 +25,7 @@ export default function Page() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const roleError = !isAuthLoading && user && user.role !== 'tenant'
-    ? 'Hanya tenant yang dapat membuat pengajuan sewa.'
+    ? 'Hanya penyewa yang dapat membuat pengajuan sewa.'
     : '';
 
   useEffect(() => {

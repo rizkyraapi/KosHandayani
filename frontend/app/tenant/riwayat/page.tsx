@@ -356,7 +356,7 @@ function SideNav({
               KosHandayani
             </h1>
             <p className="text-[10px] font-medium tracking-widest uppercase mt-1" style={{ color: '#3d4a3d' }}>
-              Digital Concierge
+              Pengelolaan Kos
             </p>
           </div>
         </div>
@@ -780,7 +780,7 @@ function TransactionsTable({ transactions }: { transactions: Transaction[] }) {
       >
         <p className="text-xs" style={{ color: '#3d4a3d' }}>
           Menampilkan <span className="font-bold" style={{ color: '#111c2d' }}>{paginated.length}</span> dari{' '}
-          <span className="font-bold" style={{ color: '#111c2d' }}>{total}</span> transaksi
+          <span className="font-bold" style={{ color: '#111c2d' }}>{total}</span> pembayaran
         </p>
         <div className="flex gap-1">
           <button
@@ -847,7 +847,7 @@ function HelpBanner() {
         <div>
           <h4 className="font-headline font-bold" style={{ color: '#111c2d' }}>Butuh Bantuan?</h4>
           <p className="text-sm" style={{ color: '#3d4a3d' }}>
-            Jika terdapat kendala pada riwayat transaksi Anda, tim kami siap membantu.
+            Jika terdapat kendala pada riwayat pembayaran Anda, tim kami siap membantu.
           </p>
         </div>
       </div>
@@ -855,7 +855,7 @@ function HelpBanner() {
         className="font-bold py-4 px-8 rounded-xl text-white shrink-0 text-sm inline-block"
         style={{ background: '#006e2f', opacity: 0.72 }}
       >
-        Hubungi Admin
+        Hubungi Pengelola
       </span>
     </div>
   );
@@ -869,7 +869,7 @@ function Footer() {
     >
       <div className="flex flex-col md:flex-row justify-between items-center px-4 sm:px-8 lg:px-12 gap-4">
         <p className="text-xs" style={{ color: '#94a3b8', fontFamily: 'var(--font-manrope), Manrope, sans-serif' }}>
-          © 2026 KosHandayani Property Management.
+          © 2026 KosHandayani. Pengelolaan kos digital.
         </p>
         <div className="flex gap-6">
           {['Syarat & Ketentuan', 'Kebijakan Privasi', 'Hubungi Kami'].map((label) => (
