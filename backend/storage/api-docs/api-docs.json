@@ -1,0 +1,3241 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "KosHandayani REST API",
+        "description": "Dokumentasi resmi REST API KosHandayani. Endpoint dilindungi sesuai autentikasi Laravel Sanctum, peran penyewa atau pemilik, signed URL, dan rate limiter yang diterapkan aplikasi.",
+        "contact": {
+            "name": "KosHandayani"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api",
+            "description": "Server API pada host aktif"
+        }
+    ],
+    "paths": {
+        "/register": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Mendaftarkan akun penyewa",
+                "description": "Endpoint publik untuk membuat akun penyewa baru. Sistem menyimpan akun dengan peran tenant dan mengirimkan email verifikasi sebelum pengajuan sewa dapat dilakukan.",
+                "operationId": "registerTenant",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "phone",
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Muhammad Rizky"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "081234567890"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "tenant@example.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "Rahasia123"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "Rahasia123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Akun berhasil dibuat.",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Register berhasil. Silakan cek email untuk verifikasi.",
+                                    "token": "1|sanctum-token",
+                                    "user": {
+                                        "id": 10,
+                                        "role": "tenant"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/login": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Masuk ke aplikasi",
+                "description": "Endpoint publik untuk mengautentikasi pengguna berdasarkan email dan kata sandi. Respons berhasil berisi token Sanctum yang digunakan pada endpoint terlindungi. Opsi remember mempertahankan token lebih lama sesuai flow login aplikasi.",
+                "operationId": "login",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "tenant@example.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "Rahasia123"
+                                    },
+                                    "remember": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Login berhasil.",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Login berhasil",
+                                    "token": "2|sanctum-token",
+                                    "user": {
+                                        "id": 10,
+                                        "role": "tenant"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/forgot-password": {
+            "post": {
+                "tags": [
+                    "Password Reset"
+                ],
+                "summary": "Mengirim tautan reset kata sandi",
+                "description": "Endpoint publik untuk meminta email reset kata sandi. Respons dibuat sama baik email terdaftar maupun tidak agar keberadaan akun tidak dapat ditebak.",
+                "operationId": "sendPasswordResetLink",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "tenant@example.com"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Permintaan diterima.",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "success": true,
+                                    "message": "Jika email terdaftar, tautan reset password telah dikirim."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/reset-password": {
+            "post": {
+                "tags": [
+                    "Password Reset"
+                ],
+                "summary": "Memperbarui kata sandi dari tautan reset",
+                "description": "Endpoint publik untuk menetapkan kata sandi baru menggunakan token sekali pakai dari email. Token kedaluwarsa atau tidak valid akan ditolak oleh Password Broker Laravel.",
+                "operationId": "resetPassword",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "token",
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "example": "reset-token"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "tenant@example.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "BaruRahasia123"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "BaruRahasia123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Kata sandi berhasil diperbarui.",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "success": true,
+                                    "message": "Kata sandi berhasil diperbarui."
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/logout": {
+            "post": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Keluar dari aplikasi",
+                "description": "Mencabut token Sanctum yang sedang digunakan sehingga sesi API pengguna berakhir tanpa mengubah data bisnis lain.",
+                "operationId": "logout",
+                "responses": {
+                    "200": {
+                        "description": "Logout berhasil.",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "message": "Logout berhasil"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/me": {
+            "get": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Mengambil identitas pengguna aktif",
+                "description": "Mengembalikan data akun dari token Sanctum aktif. Endpoint ini digunakan frontend untuk memulihkan status login dan menentukan area penyewa atau pemilik.",
+                "operationId": "getAuthenticatedUser",
+                "responses": {
+                    "200": {
+                        "description": "Data pengguna aktif.",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "id": 10,
+                                    "name": "Muhammad Rizky",
+                                    "email": "tenant@example.com",
+                                    "role": "tenant"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/change-password": {
+            "put": {
+                "tags": [
+                    "Authentication"
+                ],
+                "summary": "Mengubah kata sandi pengguna",
+                "description": "Memperbarui kata sandi akun yang sedang login setelah kata sandi saat ini diverifikasi.",
+                "operationId": "changePassword",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "current_password",
+                                    "new_password",
+                                    "new_password_confirmation"
+                                ],
+                                "properties": {
+                                    "current_password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "new_password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "BaruRahasia123"
+                                    },
+                                    "new_password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "BaruRahasia123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Kata sandi berhasil diubah."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/email/resend-verification": {
+            "post": {
+                "tags": [
+                    "Email Verification"
+                ],
+                "summary": "Mengirim ulang email verifikasi",
+                "description": "Mengirim ulang tautan verifikasi kepada pengguna yang sedang login dan belum memverifikasi alamat emailnya.",
+                "operationId": "resendEmailVerification",
+                "responses": {
+                    "200": {
+                        "description": "Tautan verifikasi dikirim atau email sudah terverifikasi."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/email/verification-status": {
+            "get": {
+                "tags": [
+                    "Email Verification"
+                ],
+                "summary": "Memeriksa status verifikasi email",
+                "description": "Mengembalikan status verifikasi alamat email pengguna aktif agar frontend dapat membatasi pengajuan sewa dan pembayaran.",
+                "operationId": "getEmailVerificationStatus",
+                "responses": {
+                    "200": {
+                        "description": "Status verifikasi email.",
+                        "content": {
+                            "application/json": {
+                                "schema": {},
+                                "example": {
+                                    "verified": true
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/email/verify/{id}/{hash}": {
+            "get": {
+                "tags": [
+                    "Email Verification"
+                ],
+                "summary": "Memverifikasi alamat email",
+                "description": "Endpoint signed URL yang dibuka dari email verifikasi. Laravel memvalidasi tanda tangan, ID pengguna, dan hash email sebelum menandai alamat email sebagai terverifikasi.",
+                "operationId": "verifyEmail",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "hash",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "302": {
+                        "description": "Verifikasi berhasil dan pengguna diarahkan ke frontend."
+                    },
+                    "403": {
+                        "description": "Signed URL tidak valid atau telah kedaluwarsa."
+                    }
+                }
+            }
+        },
+        "/owner/branches": {
+            "get": {
+                "tags": [
+                    "Branches"
+                ],
+                "summary": "Mengambil daftar cabang untuk pemilik",
+                "description": "Menampilkan informasi cabang beserta jumlah kamar, kamar tersedia, dan kamar terisi untuk halaman Manajemen Cabang.",
+                "operationId": "ownerListBranches",
+                "responses": {
+                    "200": {
+                        "description": "Daftar cabang dan statistik kamar."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/branches/{branch}": {
+            "get": {
+                "tags": [
+                    "Branches"
+                ],
+                "summary": "Mengambil detail cabang",
+                "description": "Mengambil satu cabang beserta statistik kamar untuk ditinjau atau diedit pemilik.",
+                "operationId": "ownerShowBranch",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail cabang."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Branches"
+                ],
+                "summary": "Memperbarui informasi cabang",
+                "description": "Memperbarui nama, kota, alamat, deskripsi, tautan Google Maps, dan gambar sampul cabang. Perubahan nama diselaraskan dengan data kamar lama melalui transaksi yang sudah ada.",
+                "operationId": "ownerUpdateBranchPut",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "branch_name"
+                                ],
+                                "properties": {
+                                    "branch_name": {
+                                        "type": "string"
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "maps_url": {
+                                        "type": "string",
+                                        "format": "uri",
+                                        "nullable": true
+                                    },
+                                    "cover_image": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cabang berhasil diperbarui."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Branches"
+                ],
+                "summary": "Memperbarui cabang melalui multipart POST",
+                "description": "Route kompatibilitas multipart untuk operasi pembaruan cabang yang sama dengan PUT. Frontend mengirim _method=PUT agar unggahan gambar didukung konsisten.",
+                "operationId": "ownerUpdateBranchPost",
+                "parameters": [
+                    {
+                        "name": "branch",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "branch_name"
+                                ],
+                                "properties": {
+                                    "_method": {
+                                        "type": "string",
+                                        "example": "PUT"
+                                    },
+                                    "branch_name": {
+                                        "type": "string"
+                                    },
+                                    "city": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "maps_url": {
+                                        "type": "string",
+                                        "format": "uri",
+                                        "nullable": true
+                                    },
+                                    "cover_image": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cabang berhasil diperbarui."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/rental-applications": {
+            "get": {
+                "tags": [
+                    "Rental Applications"
+                ],
+                "summary": "Mengambil seluruh pengajuan sewa",
+                "description": "Menampilkan pengajuan seluruh penyewa beserta data tenant, kamar, cabang, dan pembayaran untuk proses pemeriksaan pemilik.",
+                "operationId": "ownerListRentalApplications",
+                "responses": {
+                    "200": {
+                        "description": "Daftar pengajuan sewa."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/rental-applications/{id}": {
+            "get": {
+                "tags": [
+                    "Rental Applications"
+                ],
+                "summary": "Mengambil detail pengajuan sewa",
+                "description": "Menampilkan detail pengajuan, penyewa, kamar, fasilitas, dokumen signed URL, pembayaran, dan okupansi untuk keputusan pemilik.",
+                "operationId": "ownerShowRentalApplication",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail pengajuan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Rental Applications"
+                ],
+                "summary": "Menyetujui atau menolak pengajuan",
+                "description": "Mencatat keputusan pemilik terhadap pengajuan yang masih dapat diproses. Persetujuan melanjutkan flow pembayaran tanpa membuat pembayaran secara otomatis.",
+                "operationId": "ownerReviewRentalApplication",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "status"
+                                ],
+                                "properties": {
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "approved",
+                                            "rejected"
+                                        ]
+                                    },
+                                    "owner_notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Keputusan pengajuan tersimpan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/dashboard": {
+            "get": {
+                "tags": [
+                    "Owner Dashboard"
+                ],
+                "summary": "Mengambil dashboard pemilik",
+                "description": "Menghasilkan ringkasan operasional dan keuangan pemilik, termasuk kamar, okupansi, pengajuan, pemasukan, pengeluaran, dan tren. Dapat difilter per cabang.",
+                "operationId": "ownerDashboard",
+                "parameters": [
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "description": "ID cabang atau all untuk seluruh cabang.",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "string",
+                                    "enum": [
+                                        "all"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data dashboard."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/rooms-overview": {
+            "get": {
+                "tags": [
+                    "Owner Dashboard"
+                ],
+                "summary": "Mengambil pemantauan kamar",
+                "description": "Menampilkan daftar kamar, status ketersediaan, okupansi aktif, dan statistik kamar untuk Data Kamar. Dapat difilter per cabang.",
+                "operationId": "ownerRoomsOverview",
+                "parameters": [
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pemantauan kamar."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/application-monitoring": {
+            "get": {
+                "tags": [
+                    "Owner Dashboard"
+                ],
+                "summary": "Mengambil statistik pengajuan",
+                "description": "Menghasilkan ringkasan dan distribusi status pengajuan sewa untuk dashboard pemilik. Dapat difilter per cabang.",
+                "operationId": "ownerApplicationMonitoring",
+                "parameters": [
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Statistik pengajuan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/payments": {
+            "get": {
+                "tags": [
+                    "Owner Dashboard"
+                ],
+                "summary": "Mengambil data pemasukan",
+                "description": "Menampilkan ringkasan pendapatan sewa awal, perpanjangan, pembayaran menunggu, pembayaran gagal, serta riwayat transaksi tenant. Dapat difilter per cabang.",
+                "operationId": "ownerPayments",
+                "parameters": [
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data pemasukan dan pembayaran."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/tenants": {
+            "get": {
+                "tags": [
+                    "Owner Dashboard"
+                ],
+                "summary": "Mengambil penyewa aktif",
+                "description": "Menampilkan data tenant dan okupansi aktif untuk halaman pemantauan penyewa. Dapat difilter per cabang.",
+                "operationId": "ownerTenants",
+                "parameters": [
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "nullable": true
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar penyewa aktif."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/expenses": {
+            "get": {
+                "tags": [
+                    "Expenses"
+                ],
+                "summary": "Mengambil data pengeluaran",
+                "description": "Menampilkan daftar dan ringkasan pengeluaran dengan filter cabang, bulan, tahun, dan kategori.",
+                "operationId": "ownerListExpenses",
+                "parameters": [
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "string",
+                                    "enum": [
+                                        "all"
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 12,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 2100,
+                            "minimum": 2000
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data pengeluaran."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Expenses"
+                ],
+                "summary": "Menambahkan pengeluaran",
+                "description": "Mencatat pengeluaran pada cabang dengan kategori, nominal, tanggal, deskripsi, dan bukti opsional.",
+                "operationId": "ownerCreateExpense",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "branch_id",
+                                    "category",
+                                    "amount",
+                                    "expense_date"
+                                ],
+                                "properties": {
+                                    "branch_id": {
+                                        "type": "integer"
+                                    },
+                                    "category": {
+                                        "type": "string"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "amount": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "expense_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "receipt": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Pengeluaran berhasil ditambahkan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/expenses/{expense}": {
+            "get": {
+                "tags": [
+                    "Expenses"
+                ],
+                "summary": "Mengambil detail pengeluaran",
+                "description": "Mengambil satu pengeluaran beserta cabang, pembuat, dan signed URL bukti.",
+                "operationId": "ownerShowExpense",
+                "parameters": [
+                    {
+                        "name": "expense",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail pengeluaran."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Expenses"
+                ],
+                "summary": "Memperbarui pengeluaran",
+                "description": "Memperbarui data pengeluaran dan mengganti bukti file bila file baru dikirim.",
+                "operationId": "ownerUpdateExpense",
+                "parameters": [
+                    {
+                        "name": "expense",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "branch_id",
+                                    "category",
+                                    "amount",
+                                    "expense_date"
+                                ],
+                                "properties": {
+                                    "branch_id": {
+                                        "type": "integer"
+                                    },
+                                    "category": {
+                                        "type": "string"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "amount": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                    },
+                                    "expense_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "receipt": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Pengeluaran berhasil diperbarui."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Expenses"
+                ],
+                "summary": "Menghapus pengeluaran",
+                "description": "Menghapus satu catatan pengeluaran. Endpoint hanya tersedia untuk pemilik.",
+                "operationId": "ownerDeleteExpense",
+                "parameters": [
+                    {
+                        "name": "expense",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pengeluaran berhasil dihapus."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/reports": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "Mengambil laporan keuangan",
+                "description": "Menghasilkan laporan pemasukan, perpanjangan, pengeluaran, laba bersih, dan okupansi untuk tahun, bulan, serta cabang terpilih.",
+                "operationId": "ownerReports",
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 2100,
+                            "minimum": 2000
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 12,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "string",
+                                    "enum": [
+                                        "all"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data laporan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/owner/reports/export-pdf": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "Mengunduh laporan PDF",
+                "description": "Menghasilkan PDF resmi dari sumber analitik yang sama dengan halaman laporan, menggunakan filter tahun, bulan, dan cabang.",
+                "operationId": "ownerExportReportPdf",
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 2100,
+                            "minimum": 2000
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 12,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "string",
+                                    "enum": [
+                                        "all"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File laporan PDF.",
+                        "content": {
+                            "application/pdf": {}
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/rooms": {
+            "get": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Mengambil daftar kamar",
+                "description": "Endpoint publik untuk pencarian dan katalog kamar seluruh cabang. Filter dapat membatasi cabang, jenis penghuni, status, rentang harga, kamar tertentu, dan jumlah hasil.",
+                "operationId": "listPublicRooms",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "description": "Kata kunci nama kamar, cabang, fasilitas, status, atau deskripsi.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "gender_type",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "male",
+                                "female",
+                                "mixed"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "room_status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "available",
+                                "occupied",
+                                "maintenance"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "price_min",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "price_max",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "exclude_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 24
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar kamar.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Menambahkan kamar",
+                "description": "Menambahkan kamar baru pada cabang beserta fasilitas dan 4 sampai 10 gambar. Endpoint hanya tersedia untuk pemilik.",
+                "operationId": "ownerCreateRoom",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "room_name",
+                                    "branch_id",
+                                    "gender_type",
+                                    "room_status",
+                                    "price",
+                                    "images"
+                                ],
+                                "properties": {
+                                    "room_name": {
+                                        "type": "string"
+                                    },
+                                    "branch_id": {
+                                        "type": "integer"
+                                    },
+                                    "gender_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "male",
+                                            "female",
+                                            "mixed"
+                                        ]
+                                    },
+                                    "room_status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "available",
+                                            "occupied",
+                                            "maintenance"
+                                        ]
+                                    },
+                                    "price": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "max_guest": {
+                                        "type": "integer",
+                                        "maximum": 20,
+                                        "minimum": 1
+                                    },
+                                    "facilities": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "images": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        },
+                                        "maxItems": 10,
+                                        "minItems": 4
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Kamar berhasil ditambahkan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/rooms/{room}": {
+            "get": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Mengambil detail kamar",
+                "description": "Endpoint publik untuk menampilkan detail kamar, cabang, fasilitas, dan galeri foto sebelum penyewa mengajukan sewa.",
+                "operationId": "showPublicRoom",
+                "parameters": [
+                    {
+                        "name": "room",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail kamar.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Memperbarui kamar",
+                "description": "Memperbarui data, fasilitas, gambar lama yang dipertahankan, dan gambar baru pada kamar.",
+                "operationId": "ownerUpdateRoomPut",
+                "parameters": [
+                    {
+                        "name": "room",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "room_name",
+                                    "branch_id",
+                                    "gender_type",
+                                    "room_status",
+                                    "price"
+                                ],
+                                "properties": {
+                                    "room_name": {
+                                        "type": "string"
+                                    },
+                                    "branch_id": {
+                                        "type": "integer"
+                                    },
+                                    "gender_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "male",
+                                            "female",
+                                            "mixed"
+                                        ]
+                                    },
+                                    "room_status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "available",
+                                            "occupied",
+                                            "maintenance"
+                                        ]
+                                    },
+                                    "price": {
+                                        "type": "integer"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "max_guest": {
+                                        "type": "integer"
+                                    },
+                                    "facilities": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "existing_image_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "images": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        },
+                                        "maxItems": 10
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Kamar berhasil diperbarui."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Memperbarui kamar melalui multipart POST",
+                "description": "Route kompatibilitas multipart untuk operasi update kamar yang sama dengan PUT. Gunakan _method=PUT.",
+                "operationId": "ownerUpdateRoomPost",
+                "parameters": [
+                    {
+                        "name": "room",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "room_name",
+                                    "branch_id",
+                                    "gender_type",
+                                    "room_status",
+                                    "price"
+                                ],
+                                "properties": {
+                                    "_method": {
+                                        "type": "string",
+                                        "example": "PUT"
+                                    },
+                                    "room_name": {
+                                        "type": "string"
+                                    },
+                                    "branch_id": {
+                                        "type": "integer"
+                                    },
+                                    "gender_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "male",
+                                            "female",
+                                            "mixed"
+                                        ]
+                                    },
+                                    "room_status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "available",
+                                            "occupied",
+                                            "maintenance"
+                                        ]
+                                    },
+                                    "price": {
+                                        "type": "integer"
+                                    },
+                                    "existing_image_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "images": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "binary"
+                                        },
+                                        "maxItems": 10
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Kamar berhasil diperbarui."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Menghapus kamar",
+                "description": "Menghapus kamar hanya jika tidak mempunyai okupansi aktif atau riwayat bisnis yang dilindungi. Validasi penghapusan tetap mengikuti controller.",
+                "operationId": "ownerDeleteRoom",
+                "parameters": [
+                    {
+                        "name": "room",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Kamar berhasil dihapus."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/debug/email-verification/{userId}": {
+            "get": {
+                "tags": [
+                    "Development"
+                ],
+                "summary": "Melihat tautan verifikasi lokal",
+                "description": "Endpoint khusus local/testing untuk pemilik. Tidak didaftarkan pada production.",
+                "operationId": "debugEmailVerification",
+                "parameters": [
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Informasi debug verifikasi."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/debug/email-preview/verification": {
+            "get": {
+                "tags": [
+                    "Development"
+                ],
+                "summary": "Pratinjau email verifikasi",
+                "description": "Merender template email verifikasi pada lingkungan local/testing untuk pemeriksaan visual pemilik.",
+                "operationId": "previewVerificationEmail",
+                "responses": {
+                    "200": {
+                        "description": "HTML pratinjau email.",
+                        "content": {
+                            "text/html": {}
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/debug/email-preview/password-reset": {
+            "get": {
+                "tags": [
+                    "Development"
+                ],
+                "summary": "Pratinjau email reset kata sandi",
+                "description": "Merender template reset kata sandi pada lingkungan local/testing.",
+                "operationId": "previewPasswordResetEmail",
+                "responses": {
+                    "200": {
+                        "description": "HTML pratinjau email.",
+                        "content": {
+                            "text/html": {}
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/debug/email-preview/reminder": {
+            "get": {
+                "tags": [
+                    "Development"
+                ],
+                "summary": "Pratinjau email pengingat sewa",
+                "description": "Merender template pengingat sewa pada lingkungan local/testing.",
+                "operationId": "previewLeaseReminderEmail",
+                "responses": {
+                    "200": {
+                        "description": "HTML pratinjau email.",
+                        "content": {
+                            "text/html": {}
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/debug/email-preview/overdue": {
+            "get": {
+                "tags": [
+                    "Development"
+                ],
+                "summary": "Pratinjau email masa sewa lewat",
+                "description": "Merender template pemberitahuan masa sewa lewat pada lingkungan local/testing.",
+                "operationId": "previewOverdueEmail",
+                "responses": {
+                    "200": {
+                        "description": "HTML pratinjau email.",
+                        "content": {
+                            "text/html": {}
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/branches": {
+            "get": {
+                "tags": [
+                    "Branches"
+                ],
+                "summary": "Mengambil daftar cabang",
+                "description": "Endpoint publik untuk menampilkan informasi cabang pada beranda, termasuk nama, kota, alamat, deskripsi, gambar sampul, dan tautan Google Maps.",
+                "operationId": "listPublicBranches",
+                "responses": {
+                    "200": {
+                        "description": "Daftar cabang.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                },
+                                "example": [
+                                    {
+                                        "id": 1,
+                                        "branch_name": "Cabang 1",
+                                        "city": "Pekanbaru",
+                                        "maps_url": "https://maps.app.goo.gl/example"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/ServerError"
+                    }
+                }
+            }
+        },
+        "/payments/notification": {
+            "post": {
+                "tags": [
+                    "Midtrans Webhook"
+                ],
+                "summary": "Menerima notifikasi pembayaran Midtrans",
+                "description": "Webhook publik khusus server Midtrans. Sistem memverifikasi signature_key, menemukan pembayaran dari order_id, lalu menyelaraskan status pembayaran, okupansi, perpanjangan, reminder, dan analytics melalui flow bisnis yang sudah ada. Endpoint ini tidak ditujukan untuk pengguna Swagger biasa.",
+                "operationId": "receiveMidtransNotification",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "order_id",
+                                    "transaction_status",
+                                    "signature_key",
+                                    "status_code",
+                                    "gross_amount"
+                                ],
+                                "properties": {
+                                    "order_id": {
+                                        "type": "string",
+                                        "example": "KOS-INITIAL-10-1710000000"
+                                    },
+                                    "transaction_status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "settlement",
+                                            "capture",
+                                            "pending",
+                                            "expire",
+                                            "cancel",
+                                            "deny"
+                                        ]
+                                    },
+                                    "signature_key": {
+                                        "type": "string"
+                                    },
+                                    "status_code": {
+                                        "type": "string",
+                                        "example": "200"
+                                    },
+                                    "gross_amount": {
+                                        "type": "string",
+                                        "example": "1400000.00"
+                                    },
+                                    "transaction_id": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "payment_type": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "settlement_time": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "transaction_time": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "fraud_status": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Notifikasi berhasil diproses."
+                    },
+                    "401": {
+                        "description": "Signature Midtrans tidak valid."
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/rental-documents/{application}/{type}": {
+            "get": {
+                "tags": [
+                    "Signed Files"
+                ],
+                "summary": "Membuka dokumen pengajuan sewa",
+                "description": "Mengalirkan dokumen KTP atau KK privat menggunakan signed URL Laravel. Tautan hanya berlaku sampai waktu kedaluwarsa yang ditandatangani server.",
+                "operationId": "showSignedRentalDocument",
+                "parameters": [
+                    {
+                        "name": "application",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "ktp",
+                                "kk"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Konten file dokumen.",
+                        "content": {
+                            "application/octet-stream": {}
+                        }
+                    },
+                    "403": {
+                        "description": "Signed URL tidak valid atau kedaluwarsa."
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/expense-receipts/{expense}": {
+            "get": {
+                "tags": [
+                    "Signed Files"
+                ],
+                "summary": "Membuka bukti pengeluaran",
+                "description": "Mengalirkan gambar atau PDF bukti pengeluaran melalui signed URL Laravel. Endpoint digunakan pada pemantauan pengeluaran tanpa membuka akses file secara umum.",
+                "operationId": "showSignedExpenseReceipt",
+                "parameters": [
+                    {
+                        "name": "expense",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Konten file bukti pengeluaran.",
+                        "content": {
+                            "application/octet-stream": {}
+                        }
+                    },
+                    "403": {
+                        "description": "Signed URL tidak valid atau kedaluwarsa."
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                }
+            }
+        },
+        "/profile": {
+            "get": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Mengambil profil penyewa",
+                "description": "Mengambil profil pengguna dengan peran penyewa untuk halaman profil dan pemeriksaan kelengkapan data sebelum pengajuan sewa.",
+                "operationId": "showTenantProfile",
+                "responses": {
+                    "200": {
+                        "description": "Profil penyewa.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Memperbarui profil penyewa melalui PUT",
+                "description": "Alias PUT untuk pembaruan profil penyewa. Untuk unggahan file pada sebagian klien, gunakan endpoint POST multipart.",
+                "operationId": "updateTenantProfilePut",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "full_name",
+                                    "whatsapp",
+                                    "pekerjaan",
+                                    "address"
+                                ],
+                                "properties": {
+                                    "full_name": {
+                                        "type": "string"
+                                    },
+                                    "whatsapp": {
+                                        "type": "string"
+                                    },
+                                    "pekerjaan": {
+                                        "type": "string"
+                                    },
+                                    "address": {
+                                        "type": "string"
+                                    },
+                                    "profile_photo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profil berhasil diperbarui."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Memperbarui profil penyewa",
+                "description": "Memperbarui nama lengkap, WhatsApp, pekerjaan, alamat, dan foto profil penyewa. POST disediakan untuk unggahan multipart yang kompatibel dengan browser.",
+                "operationId": "updateTenantProfilePost",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "full_name",
+                                    "whatsapp",
+                                    "pekerjaan",
+                                    "address"
+                                ],
+                                "properties": {
+                                    "full_name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "whatsapp": {
+                                        "type": "string",
+                                        "example": "081234567890"
+                                    },
+                                    "pekerjaan": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "maxLength": 1000
+                                    },
+                                    "profile_photo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profil berhasil diperbarui."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/profile/update": {
+            "post": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Memperbarui profil melalui route kompatibilitas",
+                "description": "Route kompatibilitas frontend lama untuk operasi pembaruan profil yang sama. Tidak memiliki business logic terpisah.",
+                "operationId": "updateTenantProfileCompatibility",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "full_name",
+                                    "whatsapp",
+                                    "pekerjaan",
+                                    "address"
+                                ],
+                                "properties": {
+                                    "full_name": {
+                                        "type": "string"
+                                    },
+                                    "whatsapp": {
+                                        "type": "string"
+                                    },
+                                    "pekerjaan": {
+                                        "type": "string"
+                                    },
+                                    "address": {
+                                        "type": "string"
+                                    },
+                                    "profile_photo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profil berhasil diperbarui."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/rental-applications": {
+            "post": {
+                "tags": [
+                    "Rental Applications"
+                ],
+                "summary": "Mengajukan sewa kamar",
+                "description": "Digunakan penyewa terverifikasi untuk mengajukan kamar dengan tanggal masuk, durasi, KTP, dan KK. Sistem memeriksa kelengkapan profil, ketersediaan kamar, dan pengajuan aktif sebelum menyimpan data untuk ditinjau pemilik.",
+                "operationId": "createRentalApplication",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "room_id",
+                                    "move_in_date",
+                                    "duration",
+                                    "ktp_file",
+                                    "kk_file"
+                                ],
+                                "properties": {
+                                    "room_id": {
+                                        "type": "integer",
+                                        "example": 10
+                                    },
+                                    "move_in_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-08-01"
+                                    },
+                                    "duration": {
+                                        "type": "string",
+                                        "enum": [
+                                            "1 Bulan",
+                                            "3 Bulan",
+                                            "6 Bulan",
+                                            "12 Bulan"
+                                        ]
+                                    },
+                                    "ktp_file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "kk_file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Pengajuan berhasil disimpan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/my-rental-applications": {
+            "get": {
+                "tags": [
+                    "Rental Applications"
+                ],
+                "summary": "Mengambil pengajuan sewa milik penyewa",
+                "description": "Menampilkan seluruh pengajuan sewa pengguna aktif beserta ringkasan kamar, pembayaran, dan okupansi.",
+                "operationId": "listMyRentalApplications",
+                "responses": {
+                    "200": {
+                        "description": "Daftar pengajuan sewa."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/my-rental-applications/{id}": {
+            "get": {
+                "tags": [
+                    "Rental Applications"
+                ],
+                "summary": "Mengambil detail pengajuan milik penyewa",
+                "description": "Menampilkan detail satu pengajuan yang dipastikan dimiliki pengguna aktif, termasuk kamar, dokumen bertanda tangan, pembayaran, dan okupansi.",
+                "operationId": "showMyRentalApplication",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail pengajuan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/my-rental-applications/{id}/cancel": {
+            "post": {
+                "tags": [
+                    "Rental Applications"
+                ],
+                "summary": "Membatalkan pengajuan sewa",
+                "description": "Membatalkan pengajuan milik penyewa hanya ketika statusnya masih menunggu peninjauan. Pembayaran atau okupansi yang sudah berjalan tidak dapat dibatalkan melalui endpoint ini.",
+                "operationId": "cancelMyRentalApplication",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pengajuan berhasil dibatalkan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/create": {
+            "post": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Membuat pembayaran awal",
+                "description": "Membuat transaksi Midtrans untuk pengajuan sewa milik penyewa yang telah disetujui. Endpoint mengembalikan Snap token dan tidak menetapkan pembayaran berhasil sebelum webhook atau sinkronisasi tervalidasi.",
+                "operationId": "createInitialPayment",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "rental_application_id"
+                                ],
+                                "properties": {
+                                    "rental_application_id": {
+                                        "type": "integer",
+                                        "example": 12
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Transaksi pembayaran awal dibuat."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/renewal-context": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Mengambil konteks perpanjangan sewa",
+                "description": "Mengambil okupansi aktif, periode sewa, harga kamar, pilihan durasi, dan estimasi biaya yang digunakan halaman perpanjangan penyewa.",
+                "operationId": "getRenewalContext",
+                "responses": {
+                    "200": {
+                        "description": "Konteks perpanjangan."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/renewal/create": {
+            "post": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Membuat pembayaran perpanjangan",
+                "description": "Membuat transaksi Midtrans untuk memperpanjang okupansi aktif sesuai durasi yang didukung. Periode okupansi baru diterapkan setelah status pembayaran berhasil.",
+                "operationId": "createRenewalPayment",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "duration_months"
+                                ],
+                                "properties": {
+                                    "duration_months": {
+                                        "type": "integer",
+                                        "example": 3,
+                                        "enum": [
+                                            1,
+                                            3,
+                                            6,
+                                            12
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Transaksi perpanjangan dibuat."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/sync-status": {
+            "post": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Menyinkronkan status pembayaran",
+                "description": "Meminta status transaksi terkini ke Midtrans untuk order_id milik penyewa aktif. Endpoint menggunakan flow settlement yang sama dengan webhook dan tidak mengizinkan sinkronisasi pembayaran pengguna lain.",
+                "operationId": "syncPaymentStatus",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "order_id"
+                                ],
+                                "properties": {
+                                    "order_id": {
+                                        "type": "string",
+                                        "example": "KOS-INITIAL-10-1710000000"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Status pembayaran tersinkron."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/my-payments": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Mengambil riwayat pembayaran penyewa",
+                "description": "Menampilkan pembayaran awal dan perpanjangan milik penyewa aktif untuk halaman tagihan dan riwayat.",
+                "operationId": "listMyPayments",
+                "responses": {
+                    "200": {
+                        "description": "Daftar pembayaran."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/{payment}/receipt": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Mengunduh bukti pembayaran PDF",
+                "description": "Menghasilkan PDF bukti pembayaran hanya untuk pembayaran settlement atau capture yang dimiliki penyewa aktif.",
+                "operationId": "downloadPaymentReceipt",
+                "parameters": [
+                    {
+                        "name": "payment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File bukti pembayaran PDF.",
+                        "content": {
+                            "application/pdf": {}
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/{id}": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Mengambil detail pembayaran penyewa",
+                "description": "Menampilkan satu pembayaran berdasarkan ID setelah kepemilikannya terhadap pengguna aktif diverifikasi.",
+                "operationId": "showMyPayment",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Detail pembayaran."
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "responses": {
+            "Unauthenticated": {
+                "description": "Token tidak tersedia, tidak valid, atau sesi telah berakhir.",
+                "content": {
+                    "application/json": {
+                        "schema": {},
+                        "example": {
+                            "message": "Unauthenticated."
+                        }
+                    }
+                }
+            },
+            "Forbidden": {
+                "description": "Pengguna tidak memiliki peran atau izin yang diperlukan.",
+                "content": {
+                    "application/json": {
+                        "schema": {},
+                        "example": {
+                            "success": false,
+                            "message": "Anda tidak memiliki akses untuk melakukan ini.",
+                            "data": null
+                        }
+                    }
+                }
+            },
+            "ValidationError": {
+                "description": "Data masukan tidak memenuhi aturan validasi.",
+                "content": {
+                    "application/json": {
+                        "schema": {},
+                        "example": {
+                            "message": "Mohon periksa kembali data yang dimasukkan.",
+                            "errors": {
+                                "field": [
+                                    "Data tidak valid."
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            "NotFound": {
+                "description": "Data yang diminta tidak ditemukan.",
+                "content": {
+                    "application/json": {
+                        "schema": {},
+                        "example": {
+                            "message": "Data tidak ditemukan."
+                        }
+                    }
+                }
+            },
+            "RateLimited": {
+                "description": "Terlalu banyak permintaan dalam waktu singkat.",
+                "content": {
+                    "application/json": {
+                        "schema": {},
+                        "example": {
+                            "message": "Too Many Attempts."
+                        }
+                    }
+                }
+            },
+            "ServerError": {
+                "description": "Permintaan tidak dapat diselesaikan karena kesalahan server.",
+                "content": {
+                    "application/json": {
+                        "schema": {},
+                        "example": {
+                            "message": "Terjadi kesalahan. Silakan coba lagi."
+                        }
+                    }
+                }
+            }
+        },
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "description": "Masukkan token Sanctum yang diterima setelah login. Swagger UI akan menambahkan awalan Bearer secara otomatis.",
+                "bearerFormat": "Sanctum token",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Authentication",
+            "description": "Registrasi, login, logout, identitas pengguna, dan perubahan kata sandi."
+        },
+        {
+            "name": "Email Verification",
+            "description": "Verifikasi alamat email dan pengiriman ulang tautan verifikasi."
+        },
+        {
+            "name": "Password Reset",
+            "description": "Permintaan dan penyelesaian pengaturan ulang kata sandi."
+        },
+        {
+            "name": "Branches",
+            "description": "Informasi cabang publik dan pengelolaan cabang oleh pemilik."
+        },
+        {
+            "name": "Rooms",
+            "description": "Katalog kamar publik dan pengelolaan kamar oleh pemilik."
+        },
+        {
+            "name": "Profile",
+            "description": "Profil penyewa."
+        },
+        {
+            "name": "Rental Applications",
+            "description": "Pengajuan sewa penyewa dan pemeriksaannya oleh pemilik."
+        },
+        {
+            "name": "Payments",
+            "description": "Pembayaran awal, perpanjangan, sinkronisasi, riwayat, dan bukti pembayaran."
+        },
+        {
+            "name": "Owner Dashboard",
+            "description": "Dashboard, pemantauan kamar, pengajuan, penyewa, dan pemasukan pemilik."
+        },
+        {
+            "name": "Expenses",
+            "description": "Pencatatan dan pemantauan pengeluaran."
+        },
+        {
+            "name": "Reports",
+            "description": "Analitik laporan keuangan dan ekspor PDF."
+        },
+        {
+            "name": "Signed Files",
+            "description": "Dokumen privat yang hanya dibuka melalui signed URL Laravel."
+        },
+        {
+            "name": "Midtrans Webhook",
+            "description": "Penerimaan notifikasi status transaksi dari Midtrans."
+        },
+        {
+            "name": "Development",
+            "description": "Endpoint bantuan lokal/testing yang tidak tersedia pada production."
+        }
+    ]
+}
