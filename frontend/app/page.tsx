@@ -33,6 +33,7 @@ type HomepageBranch = {
   name: string;
   area: string;
   image: string;
+  mapsUrl: string | null;
   summary: string;
   address: string;
   access: string;
@@ -78,6 +79,7 @@ function mapBranchToCard(branch: ApiBranch, rooms: ApiRoom[], index: number): Ho
     name: branch.branch_name,
     area: branch.city || 'Area belum diatur',
     image: branch.cover_image_url || roomWithImage?.thumbnail || roomWithImage?.image_url || fallbackRoomImages[index % fallbackRoomImages.length],
+    mapsUrl: branch.maps_url || null,
     summary: branch.description || `Cabang ${branch.branch_name} tersedia dalam jaringan KosHandayani.`,
     address: branch.address || 'Alamat cabang belum diatur.',
     access: branch.city || 'Area cabang belum diatur.',
@@ -549,9 +551,14 @@ export default function Page() {
           color: #006e2f;
           font-size: 17px;
         }
+        .branch-card-actions {
+          margin-top: 24px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
         .branch-card-action {
           width: fit-content;
-          margin-top: 24px;
           display: inline-flex;
           align-items: center;
           gap: 8px;
@@ -563,6 +570,11 @@ export default function Page() {
           font-weight: 800;
           text-decoration: none;
           box-shadow: 0 12px 22px rgba(0, 110, 47, 0.18);
+        }
+        .branch-card-action.secondary {
+          background: #e7eeff;
+          color: #006e2f;
+          box-shadow: none;
         }
         .feature-title {
           font-size: clamp(1.8rem, 4vw, 2.25rem) !important;
@@ -1023,10 +1035,23 @@ export default function Page() {
                     ))}
                   </div>
 
-                  <a className="branch-card-action" href="#kamar-tersedia">
-                    Lihat kamar cabang ini
-                    <span className="material-symbols-outlined" style={{ fontSize: 18 }}>arrow_forward</span>
-                  </a>
+                  <div className="branch-card-actions">
+                    <a className="branch-card-action" href="#kamar-tersedia">
+                      Lihat kamar cabang ini
+                      <span className="material-symbols-outlined" style={{ fontSize: 18 }}>arrow_forward</span>
+                    </a>
+                    {branch.mapsUrl ? (
+                      <a
+                        className="branch-card-action secondary"
+                        href={branch.mapsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Lihat di Google Maps
+                        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>open_in_new</span>
+                      </a>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             ))}

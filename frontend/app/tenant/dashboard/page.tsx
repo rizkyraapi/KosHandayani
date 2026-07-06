@@ -224,52 +224,6 @@ const HOUSE_RULES = [
 
 const ROOM_AMENITIES = ['ac_unit', 'wifi', 'shower'];
 
-const QUICK_ACTIONS = [
-  {
-    icon: 'history',
-    bg: 'bg-secondary-container-30',
-    color: 'text-secondary',
-    title: 'Riwayat',
-    desc: 'Lihat pembayaran sebelumnya',
-    href: '/tenant/riwayat',
-  },
-  {
-    icon: 'support_agent',
-    bg: 'bg-tertiary-container-20',
-    color: 'text-tertiary',
-    title: 'Bantuan',
-    desc: 'Layanan pengaduan belum tersedia',
-    href: null,
-  },
-  {
-    icon: 'qr_code_2',
-    bg: 'bg-primary-container-20',
-    color: 'text-primary',
-    title: 'Akses Gate',
-    desc: 'Akses digital belum tersedia',
-    href: null,
-  },
-  {
-    icon: 'account_balance_wallet',
-    bg: 'bg-slate-200',
-    color: 'text-slate-700',
-    title: 'Tagihan',
-    desc: 'Cek pembayaran',
-    href: '/tenant/tagihan',
-  },
-];
-
-type Announcement = {
-  type: 'image' | 'icon';
-  src?: string;
-  icon?: string;
-  badge?: string | null;
-  title: string;
-  body: string;
-};
-
-const ANNOUNCEMENTS: Announcement[] = [];
-
 function formatRupiah(value?: number | null) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -840,22 +794,6 @@ export default function Page() {
               </div>
             )}
           </div>
-          <div className="flex gap-3">
-            <span
-              aria-label="Notifikasi belum tersedia"
-              role="status"
-              className="p-3 bg-surface-container-lowest rounded-xl shadow-sm text-on-surface-variant opacity-70"
-            >
-              <span className="material-symbols-outlined text-on-surface-variant">notifications</span>
-            </span>
-            <span
-              aria-label="Pengaturan cepat belum tersedia"
-              role="status"
-              className="p-3 bg-surface-container-lowest rounded-xl shadow-sm text-on-surface-variant opacity-70"
-            >
-              <span className="material-symbols-outlined text-on-surface-variant">settings</span>
-            </span>
-          </div>
         </header>
 
         {!isLoading && !isProfileComplete && (
@@ -1096,103 +1034,6 @@ export default function Page() {
                   <span className="material-symbols-outlined text-sm">arrow_forward</span>
                 </Link>
               </div>
-            </div>
-          </div>
-
-          {/* ── Quick Actions ── */}
-          <div className="col-span-12 mt-4">
-            <h4 className="text-sm font-bold text-on-surface-variant uppercase tracking-widest mb-6 px-2">
-              Akses Cepat
-            </h4>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 lg:gap-6">
-              {QUICK_ACTIONS.map((action) => {
-                const content = (
-                  <>
-                  <div
-                    className={`w-12 h-12 rounded-xl ${action.bg} ${action.color} flex items-center justify-center mb-4 transition-transform ${action.href ? 'group-hover:scale-110' : ''}`}
-                  >
-                    <span
-                      className="material-symbols-outlined"
-                      style={{ fontVariationSettings: "'FILL' 1" }}
-                    >
-                      {action.icon}
-                    </span>
-                  </div>
-                  <h5 className="font-bold text-on-surface">{action.title}</h5>
-                  <p className="text-xs text-on-surface-variant mt-1">{action.desc}</p>
-                  </>
-                );
-
-                return action.href ? (
-                  <Link
-                    key={action.title}
-                    href={action.href}
-                    className="group bg-surface-container-lowest p-5 lg:p-6 rounded-2xl shadow-sm hover:shadow-md transition-all hover:-translate-y-1"
-                  >
-                    {content}
-                  </Link>
-                ) : (
-                  <div
-                    key={action.title}
-                    aria-disabled="true"
-                    className="bg-surface-container-lowest p-5 lg:p-6 rounded-2xl shadow-sm opacity-75"
-                  >
-                    {content}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── Announcements ── */}
-          <div className="col-span-12 mt-8">
-            <div className="bg-surface-container-lowest rounded-2xl p-6 lg:p-8 shadow-sm">
-              <div className="flex justify-between items-center mb-8">
-                <h4 className="text-xl font-bold font-manrope text-on-surface">
-                  Pengumuman Terkini
-                </h4>
-                <span className="text-on-surface-variant text-sm font-bold">Informasi</span>
-              </div>
-              {ANNOUNCEMENTS.length === 0 ? (
-                <EmptyState
-                  title={t('tenant.dashboard.noAnnouncements')}
-                  description={t('tenant.dashboard.noAnnouncementsDescription')}
-                />
-              ) : (
-              <div className="space-y-6">
-                {ANNOUNCEMENTS.map((item, idx) => (
-                  <div
-                    key={item.title}
-                    className={`flex gap-4 lg:gap-6 items-start${idx > 0 ? ' pt-6 border-t border-slate-100' : ''}`}
-                  >
-                    {item.type === 'image' && item.src ? (
-                      <div className="w-14 h-14 rounded-xl overflow-hidden shrink-0">
-                        <img
-                          src={item.src}
-                          alt={item.title}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="w-14 h-14 rounded-xl bg-surface-container-low flex items-center justify-center shrink-0 text-primary">
-                        <span className="material-symbols-outlined text-3xl">{item.icon}</span>
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-start gap-2">
-                        <h6 className="font-bold text-on-surface">{item.title}</h6>
-                        {item.badge && (
-                          <span className="bg-surface-container-high px-2 py-1 rounded text-on-surface-variant font-bold whitespace-nowrap shrink-0" style={{ fontSize: '10px' }}>
-                            {item.badge}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-sm text-on-surface-variant mt-1">{item.body}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              )}
             </div>
           </div>
 
