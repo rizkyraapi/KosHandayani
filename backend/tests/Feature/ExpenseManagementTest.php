@@ -400,5 +400,14 @@ class ExpenseManagementTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
         $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
+
+        $excelResponse = $this
+            ->actingAs($this->owner)
+            ->get('/api/owner/reports/export-excel?year=2026&month=6&branch_id='.$this->firstBranch->id);
+
+        $excelResponse
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertStringStartsWith("PK\x03\x04", (string) $excelResponse->getContent());
     }
 }

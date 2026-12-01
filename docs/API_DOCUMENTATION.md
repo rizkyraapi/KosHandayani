@@ -132,6 +132,7 @@ Kategori Swagger terdiri dari Authentication, Email Verification, Password Reset
 | GET | `/api/expense-receipts/{expense}` | Signed Files | Signed Public | Membuka bukti pengeluaran melalui signed URL. |
 | GET | `/api/owner/reports` | Reports | Pemilik | Mengambil laporan pemasukan, pengeluaran, laba, dan okupansi. |
 | GET | `/api/owner/reports/export-pdf` | Reports | Pemilik | Mengunduh laporan keuangan dalam PDF. |
+| GET | `/api/owner/reports/export-excel` | Reports | Pemilik | Mengunduh laporan keuangan dalam Excel (`.xlsx`). |
 | POST | `/api/rooms` | Rooms | Pemilik | Menambahkan kamar, fasilitas, dan gambar. |
 | PUT | `/api/rooms/{room}` | Rooms | Pemilik | Memperbarui data kamar. |
 | POST | `/api/rooms/{room}` | Rooms | Pemilik | Route multipart kompatibilitas update kamar. |
@@ -146,12 +147,12 @@ Kategori Swagger terdiri dari Authentication, Email Verification, Password Reset
 
 | Kelompok | Jumlah |
 |---|---:|
-| Endpoint aplikasi | 59 |
+| Endpoint aplikasi | 60 |
 | Public biasa | 8 |
 | Signed URL tanpa token | 3 |
 | Protected lintas peran | 5 |
 | Khusus penyewa | 15 |
-| Khusus pemilik | 28 |
+| Khusus pemilik | 29 |
 
-Kelompok public berjumlah 11 jika tiga signed URL digabungkan dengan public biasa. Endpoint Development termasuk dalam 28 endpoint pemilik karena tetap memakai Sanctum dan middleware peran owner.
+Kelompok public berjumlah 11 jika tiga signed URL digabungkan dengan public biasa. Endpoint Development termasuk dalam 29 endpoint pemilik karena tetap memakai Sanctum dan middleware peran owner.
 

@@ -89,6 +89,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/owner/expenses/{expense}', [ExpenseController::class, 'destroy'])->whereNumber('expense');
         Route::get('/owner/reports', [OwnerDataController::class, 'reports']);
         Route::get('/owner/reports/export-pdf', [OwnerDataController::class, 'exportReportPdf']);
+        Route::get('/owner/reports/export-excel', [OwnerDataController::class, 'exportReportExcel']);
 
         Route::post('/rooms', [RoomController::class, 'store']);
         Route::put('/rooms/{room}', [RoomController::class, 'update']);

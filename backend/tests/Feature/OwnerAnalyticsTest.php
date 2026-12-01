@@ -10,8 +10,10 @@ use App\Models\Room;
 use App\Models\RoomOccupancy;
 use App\Models\User;
 use App\Services\OwnerAnalyticsService;
+use App\Services\OwnerReportExcelExporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use Tests\TestCase;
 
 class OwnerAnalyticsTest extends TestCase
@@ -483,6 +485,49 @@ class OwnerAnalyticsTest extends TestCase
                 (string) $response->headers->get('content-disposition'),
             );
         }
+
+        foreach ([
+            '/api/owner/reports/export-excel?year=2026&month=6&branch_id=all' => ['expected_income' => 1500000, 'expected_tx_rows' => 3, 'branch_label' => 'Semua Cabang'],
+            '/api/owner/reports/export-excel?year=2026&month=6&branch_id='.$this->branch->id => ['expected_income' => 1000000, 'expected_tx_rows' => 2, 'branch_label' => 'Cabang Analytics'],
+            '/api/owner/reports/export-excel?year=2026&month=6&branch_id='.$secondBranch->id => ['expected_income' => 500000, 'expected_tx_rows' => 1, 'branch_label' => 'Cabang PDF Dua'],
+        ] as $endpoint => $expected) {
+            $response = $this->actingAs($this->owner)->get($endpoint);
+
+            $response
+                ->assertOk()
+                ->assertHeader('content-type', OwnerReportExcelExporter::MIME_TYPE);
+
+            $content = (string) $response->getContent();
+            $this->assertStringStartsWith("PK\x03\x04", $content);
+            $this->assertStringContainsString(
+                'attachment; filename="laporan-keuangan-kos-handayani-2026-06-',
+                (string) $response->headers->get('content-disposition'),
+            );
+            $this->assertStringContainsString(
+                '.xlsx"',
+                (string) $response->headers->get('content-disposition'),
+            );
+
+            $sheets = $this->readXlsxSheets($content);
+            $this->assertSame(
+                ['Ringkasan', 'Tren Bulanan', 'Detail Pembayaran', 'Detail Pengeluaran'],
+                array_keys($sheets),
+            );
+
+            $summaryRows = $sheets['Ringkasan'];
+            $metaRow = collect($summaryRows)->first(fn (array $row) => ($row[0] ?? null) === 'Periode');
+            $this->assertNotNull($metaRow);
+            $this->assertSame($expected['branch_label'], $metaRow[3]);
+            $incomeRow = collect($summaryRows)->first(fn (array $row) => ($row[0] ?? null) === 'Total Pemasukan');
+            $this->assertNotNull($incomeRow);
+            $this->assertSame($expected['expected_income'], (int) $incomeRow[1]);
+
+            // Tren Bulanan: title + header + 12 months + total row
+            $this->assertCount(15, $sheets['Tren Bulanan']);
+
+            // Detail Pembayaran: title row + header row + N transaction rows + total row
+            $this->assertCount($expected['expected_tx_rows'] + 3, $sheets['Detail Pembayaran']);
+        }
     }
 
     public function test_non_owner_cannot_access_owner_analytics(): void
@@ -498,9 +543,40 @@ class OwnerAnalyticsTest extends TestCase
             '/api/owner/expenses',
             '/api/owner/reports',
             '/api/owner/reports/export-pdf',
+            '/api/owner/reports/export-excel',
         ] as $endpoint) {
             $this->actingAs($tenant)->getJson($endpoint)->assertForbidden();
         }
+    }
+
+    /**
+     * @return array<string, list<list<mixed>>>
+     */
+    private function readXlsxSheets(string $binary): array
+    {
+        $tempPath = tempnam(sys_get_temp_dir(), 'test-xlsx-');
+        $xlsxPath = $tempPath.'.xlsx';
+        @unlink($tempPath);
+        file_put_contents($xlsxPath, $binary);
+
+        $sheets = [];
+        $reader = new XlsxReader();
+        $reader->open($xlsxPath);
+
+        try {
+            foreach ($reader->getSheetIterator() as $sheet) {
+                $rows = [];
+                foreach ($sheet->getRowIterator() as $row) {
+                    $rows[] = $row->toArray();
+                }
+                $sheets[$sheet->getName()] = $rows;
+            }
+        } finally {
+            $reader->close();
+            @unlink($xlsxPath);
+        }
+
+        return $sheets;
     }
 
     private function createActiveLease(

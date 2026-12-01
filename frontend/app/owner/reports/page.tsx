@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Building2,
   CircleDollarSign,
   DoorOpen,
   FileDown,
+  FileSpreadsheet,
   RefreshCw,
   RotateCw,
   TrendingUp,
@@ -28,7 +30,12 @@ import {
   SectionHeader,
   StatusPill,
 } from '@/components/owner/OwnerUi';
-import { exportOwnerReportPdf, getOwnerReport, type OwnerReport } from '@/lib/api';
+import {
+  exportOwnerReportExcel,
+  exportOwnerReportPdf,
+  getOwnerReport,
+  type OwnerReport,
+} from '@/lib/api';
 import { useOwnerBranchScope } from '@/lib/use-owner-branch-scope';
 
 function rupiah(value: number) {
@@ -58,7 +65,7 @@ const months = [
 export default function Page() {
   const [report, setReport] = useState<OwnerReport | null>(null);
   const [loading, setLoading] = useState(true);
-  const [exporting, setExporting] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState<'pdf' | 'excel' | null>(null);
   const [error, setError] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState('all');
@@ -85,15 +92,18 @@ export default function Page() {
     void Promise.resolve().then(load);
   }, [load]);
 
-  const exportPdf = useCallback(async () => {
+  const handleExport = useCallback(async (format: 'pdf' | 'excel') => {
     try {
-      setExporting(true);
+      setExportingFormat(format);
       setError('');
-      const { blob, filename } = await exportOwnerReportPdf({
+      const filters = {
         year,
         ...(month !== 'all' ? { month } : {}),
         branch_id: branchScope,
-      });
+      };
+      const { blob, filename } = format === 'excel'
+        ? await exportOwnerReportExcel(filters)
+        : await exportOwnerReportPdf(filters);
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
 
@@ -104,9 +114,12 @@ export default function Page() {
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
     } catch (exportError) {
-      setError(exportError instanceof Error ? exportError.message : 'Gagal mengekspor laporan PDF.');
+      const fallback = format === 'excel'
+        ? 'Gagal mengekspor laporan Excel.'
+        : 'Gagal mengekspor laporan PDF.';
+      setError(exportError instanceof Error ? exportError.message : fallback);
     } finally {
-      setExporting(false);
+      setExportingFormat(null);
     }
   }, [branchScope, month, year]);
 
@@ -129,9 +142,21 @@ export default function Page() {
             <OwnerSelect value={year} onChange={setYear} ariaLabel="Filter tahun">
               {(report?.filters.years || [Number(year)]).map((item) => <option key={item} value={String(item)}>{item}</option>)}
             </OwnerSelect>
-            <OwnerButton onClick={() => void exportPdf()} variant="secondary" disabled={loading || exporting}>
+            <OwnerButton
+              onClick={() => void handleExport('pdf')}
+              variant="secondary"
+              disabled={loading || exportingFormat !== null}
+            >
               <FileDown size={17} />
-              {exporting ? 'Menyiapkan PDF...' : 'Unduh PDF'}
+              {exportingFormat === 'pdf' ? 'Menyiapkan PDF...' : 'Unduh PDF'}
+            </OwnerButton>
+            <OwnerButton
+              onClick={() => void handleExport('excel')}
+              variant="secondary"
+              disabled={loading || exportingFormat !== null}
+            >
+              <FileSpreadsheet size={17} />
+              {exportingFormat === 'excel' ? 'Menyiapkan Excel...' : 'Unduh Excel'}
             </OwnerButton>
             <OwnerButton onClick={() => void load()} disabled={loading}><RefreshCw size={17} />Segarkan</OwnerButton>
           </div>
@@ -145,6 +170,25 @@ export default function Page() {
         disabled={loading || branchesLoading}
         className="mb-8"
       />
+
+      {error && report ? (
+        <div
+          role="alert"
+          className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800"
+        >
+          <div className="flex items-center gap-3">
+            <AlertCircle size={18} className="shrink-0" />
+            <span className="font-semibold">{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError('')}
+            className="text-xs font-bold uppercase tracking-wider text-red-700 hover:underline"
+          >
+            Tutup
+          </button>
+        </div>
+      ) : null}
 
       {loading && !report ? (
         <LoadingPanel label="Menghitung laporan terbaru..." />

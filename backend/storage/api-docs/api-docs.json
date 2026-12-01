@@ -1501,6 +1501,75 @@
                 ]
             }
         },
+        "/owner/reports/export-excel": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "Mengunduh laporan Excel",
+                "description": "Menghasilkan file Excel (.xlsx) multi-sheet dari sumber analitik yang sama dengan halaman laporan, menggunakan filter tahun, bulan, dan cabang.",
+                "operationId": "ownerExportReportExcel",
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 2100,
+                            "minimum": 2000
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 12,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "schema": {
+                            "oneOf": [
+                                {
+                                    "type": "integer"
+                                },
+                                {
+                                    "type": "string",
+                                    "enum": [
+                                        "all"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File laporan Excel (.xlsx).",
+                        "content": {
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationError"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/rooms": {
             "get": {
                 "tags": [

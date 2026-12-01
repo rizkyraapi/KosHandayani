@@ -1191,11 +1191,15 @@ export async function getOwnerReport(filters?: OwnerReportFilters): Promise<Owne
   return unwrapData(data, 'Data laporan belum dapat dimuat.');
 }
 
-export async function exportOwnerReportPdf(filters?: OwnerReportFilters): Promise<{
+async function downloadOwnerReportFile(
+  endpoint: string,
+  fallbackFilename: string,
+  filters?: OwnerReportFilters,
+): Promise<{
   blob: Blob;
   filename: string;
 }> {
-  const response = await apiClient.get<Blob>('/owner/reports/export-pdf', {
+  const response = await apiClient.get<Blob>(endpoint, {
     params: filters,
     responseType: 'blob',
   });
@@ -1207,6 +1211,28 @@ export async function exportOwnerReportPdf(filters?: OwnerReportFilters): Promis
     blob: response.data,
     filename: encodedFilename
       ? decodeURIComponent(encodedFilename)
-      : plainFilename || 'laporan-keuangan-kos-handayani.pdf',
+      : plainFilename || fallbackFilename,
   };
+}
+
+export async function exportOwnerReportPdf(filters?: OwnerReportFilters): Promise<{
+  blob: Blob;
+  filename: string;
+}> {
+  return downloadOwnerReportFile(
+    '/owner/reports/export-pdf',
+    'laporan-keuangan-kos-handayani.pdf',
+    filters,
+  );
+}
+
+export async function exportOwnerReportExcel(filters?: OwnerReportFilters): Promise<{
+  blob: Blob;
+  filename: string;
+}> {
+  return downloadOwnerReportFile(
+    '/owner/reports/export-excel',
+    'laporan-keuangan-kos-handayani.xlsx',
+    filters,
+  );
 }
