@@ -1,0 +1,123 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment: &backend_env
+      APP_NAME: "KosHandayani"
+      APP_ENV: production
+      APP_KEY: ${APP_KEY}
+      APP_DEBUG: "false"
+      APP_URL: "https://${API_DOMAIN}"
+      FRONTEND_URL: ${FRONTEND_URL}
+      APP_TIMEZONE: Asia/Jakarta
+      APP_LOCALE: id
+      APP_FALLBACK_LOCALE: id
+      CORS_ALLOWED_ORIGINS: "${FRONTEND_URL}"
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-koshandayani}
+      DB_USERNAME: ${DB_USERNAME:-koshandayani}
+      DB_PASSWORD: ${DB_PASSWORD}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      FILESYSTEM_DISK: local
+      MAIL_MAILER: smtp
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-tls}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS}
+      MAIL_FROM_NAME: "Kos Handayani"
+      MIDTRANS_SERVER_KEY: ${MIDTRANS_SERVER_KEY}
+      MIDTRANS_CLIENT_KEY: ${MIDTRANS_CLIENT_KEY}
+      MIDTRANS_IS_PRODUCTION: ${MIDTRANS_IS_PRODUCTION:-false}
+      MIDTRANS_SNAP_EXPIRY_MINUTES: ${MIDTRANS_SNAP_EXPIRY_MINUTES:-1440}
+      WHATSAPP_GATEWAY_ENABLED: "true"
+      WHATSAPP_GATEWAY_URL: "http://whatsapp-gateway:3001"
+      WHATSAPP_GATEWAY_API_KEY: ${WA_API_KEY}
+      WHATSAPP_GATEWAY_TIMEOUT: 20
+      RUN_MIGRATIONS: "true"
+      RUN_SEEDERS: ${RUN_SEEDERS:-false}
+    volumes:
+      - backend_storage_public:/var/www/html/storage/app/public
+      - backend_storage_private:/var/www/html/storage/app/private
+    depends_on:
+      mysql:
+        condition: service_healthy
+      whatsapp-gateway:
+        condition: service_started
+
+  scheduler:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    environment:
+      <<: *backend_env
+      RUN_MIGRATIONS: "false"
+      RUN_SEEDERS: "false"
+    volumes:
+      - backend_storage_public:/var/www/html/storage/app/public
+      - backend_storage_private:/var/www/html/storage/app/private
+    depends_on:
+      - backend
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-koshandayani}
+      MYSQL_USER: ${DB_USERNAME:-koshandayani}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  whatsapp-gateway:
+    build:
+      context: ./whatsapp-gateway
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    shm_size: "1gb"
+    environment:
+      WA_GATEWAY_PORT: 3001
+      WA_GATEWAY_HOST: 0.0.0.0
+      WA_API_KEY: ${WA_API_KEY}
+      WA_CLIENT_ID: koshandayani
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+    volumes:
+      - wwebjs_auth:/app/.wwebjs_auth
+
+volumes:
+  caddy_data:
+  caddy_config:
+  mysql_data:
+  backend_storage_public:
+  backend_storage_private:
+  wwebjs_auth:

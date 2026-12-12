@@ -20,6 +20,7 @@ import {
 import { EmptyState, ErrorState, LoadingState } from '@/components/UiState';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
+  cancelPendingPayment,
   createRenewalPayment,
   getRenewalContext,
   syncPaymentStatus,
@@ -96,6 +97,8 @@ export default function Page() {
   const [selectedDuration, setSelectedDuration] = useState(3);
   const [isLoading, setIsLoading] = useState(true);
   const [isPaying, setIsPaying] = useState(false);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+  const [isCancellingPending, setIsCancellingPending] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
@@ -105,7 +108,8 @@ export default function Page() {
       setError('');
       const data = await getRenewalContext();
       setContext(data);
-      setSelectedDuration(data.duration_options[0]?.duration_months ?? 3);
+      const pendingDuration = data.pending_renewal_payment?.duration_months;
+      setSelectedDuration(pendingDuration ?? data.duration_options[0]?.duration_months ?? 3);
     } catch (loadError) {
       setContext(null);
       setError(getAuthErrorMessage(loadError, t('messages.loadFailed')));
@@ -135,6 +139,73 @@ export default function Page() {
     router.push('/tenant/dashboard');
   }
 
+  async function syncAndReloadAfterDismiss(orderId: string, fallbackMessage: string, isError = false) {
+    try {
+      const updated = await syncPaymentStatus(orderId).catch(() => null);
+      await syncTenantDataAfterPayment();
+      await loadContext();
+
+      if (updated && ['settlement', 'capture'].includes(updated.transaction_status ?? '')) {
+        setMessage(t('messages.paymentSuccessRefresh'));
+        router.push('/tenant/dashboard');
+        return;
+      }
+
+      if (updated && ['expire', 'cancel', 'deny'].includes(updated.transaction_status ?? '')) {
+        setMessage(t('tenant.renewal.pendingExpiredReload'));
+        setError('');
+        return;
+      }
+
+      if (isError) {
+        setError(fallbackMessage);
+      } else {
+        setMessage(fallbackMessage);
+      }
+    } catch {
+      if (isError) {
+        setError(fallbackMessage);
+      } else {
+        setMessage(fallbackMessage);
+      }
+    }
+  }
+
+  async function handleCheckPendingStatus() {
+    if (!pendingPayment?.order_id) return;
+
+    try {
+      setIsCheckingStatus(true);
+      setError('');
+      setMessage('');
+      await syncAndReloadAfterDismiss(pendingPayment.order_id, t('messages.paymentPending'));
+    } finally {
+      setIsCheckingStatus(false);
+    }
+  }
+
+  async function handleCancelPending() {
+    if (!pendingPayment?.id) return;
+
+    try {
+      setIsCancellingPending(true);
+      setError('');
+      setMessage('');
+      const result = await cancelPendingPayment(pendingPayment.id);
+      await syncTenantDataAfterPayment();
+      await loadContext();
+      setMessage(result.message);
+
+      if (result.already_paid) {
+        router.push('/tenant/dashboard');
+      }
+    } catch (cancelError) {
+      setError(getAuthErrorMessage(cancelError, 'Pembayaran tertunda belum dapat dibatalkan.'));
+    } finally {
+      setIsCancellingPending(false);
+    }
+  }
+
   async function handlePay() {
     try {
       setIsPaying(true);
@@ -153,10 +224,10 @@ export default function Page() {
           void refreshAfterPayment(t('messages.paymentPending'), payment.order_id);
         },
         onError: () => {
-          setError(t('status.paymentFailed'));
+          void syncAndReloadAfterDismiss(payment.order_id, t('status.paymentFailed'), true);
         },
         onClose: () => {
-          setMessage(t('messages.paymentCancelled'));
+          void syncAndReloadAfterDismiss(payment.order_id, t('messages.paymentCancelled'));
         },
       });
     } catch (payError) {
@@ -328,9 +399,36 @@ export default function Page() {
                 </div>
 
                 {hasPendingRenewal && (
-                  <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold leading-6 text-amber-800">
-                    <Clock3 className="mt-0.5 shrink-0" size={18} aria-hidden="true" />
-                    <p>{t('tenant.renewal.pendingNotice')}</p>
+                  <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-900">
+                    <div className="flex items-start gap-3">
+                      <Clock3 className="mt-0.5 shrink-0" size={18} aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold leading-6">{t('tenant.renewal.pendingNotice')}</p>
+                        {pendingPayment?.order_id && (
+                          <p className="mt-1 text-xs font-medium text-amber-800">
+                            {t('tenant.renewal.pendingOrderLabel')}: <span className="font-bold">{pendingPayment.order_id}</span>
+                          </p>
+                        )}
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            disabled={isCheckingStatus || isCancellingPending || isPaying}
+                            onClick={() => void handleCheckPendingStatus()}
+                            className="inline-flex h-9 items-center justify-center rounded-lg border border-amber-300 bg-white px-3 text-xs font-bold text-amber-900 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {isCheckingStatus ? t('tenant.renewal.checkingStatus') : t('tenant.renewal.checkStatus')}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isCancellingPending || isCheckingStatus || isPaying}
+                            onClick={() => void handleCancelPending()}
+                            className="inline-flex h-9 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {isCancellingPending ? t('tenant.renewal.cancellingPending') : t('tenant.renewal.cancelPending')}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 )}
               </section>

@@ -7,6 +7,7 @@ use App\Http\Controllers\EmailPreviewController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\OwnerDataController;
+use App\Http\Controllers\OwnerNotificationController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RentalApplicationController;
@@ -64,6 +65,9 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware(['verified.email', 'throttle:10,1']);
         Route::post('/payments/sync-status', [PaymentController::class, 'syncStatus'])
             ->middleware('throttle:20,1');
+        Route::post('/payments/{payment}/cancel', [PaymentController::class, 'cancelPending'])
+            ->whereNumber('payment')
+            ->middleware('throttle:10,1');
         Route::get('/my-payments', [PaymentController::class, 'index']);
         Route::get('/payments/{payment}/receipt', [PaymentController::class, 'receipt'])->whereNumber('payment');
         Route::get('/payments/{id}', [PaymentController::class, 'show'])->whereNumber('id');
@@ -89,6 +93,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/owner/expenses/{expense}', [ExpenseController::class, 'destroy'])->whereNumber('expense');
         Route::get('/owner/reports', [OwnerDataController::class, 'reports']);
         Route::get('/owner/reports/export-pdf', [OwnerDataController::class, 'exportReportPdf']);
+
+        Route::get('/owner/notifications/overview', [OwnerNotificationController::class, 'overview']);
+        Route::get('/owner/notifications/whatsapp/status', [OwnerNotificationController::class, 'whatsappStatus']);
+        Route::post('/owner/notifications/whatsapp/reconnect', [OwnerNotificationController::class, 'whatsappReconnect']);
+        Route::post('/owner/notifications/whatsapp/logout', [OwnerNotificationController::class, 'whatsappLogout']);
+        Route::post('/owner/notifications/whatsapp/test', [OwnerNotificationController::class, 'whatsappTest']);
+        Route::put('/owner/notifications/settings', [OwnerNotificationController::class, 'updateSettings']);
+        Route::get('/owner/notifications/logs', [OwnerNotificationController::class, 'logs']);
+        Route::post('/owner/notifications/logs/{logId}/retry', [OwnerNotificationController::class, 'retryLog'])->whereNumber('logId');
+        Route::post('/owner/notifications/reminders/run', [OwnerNotificationController::class, 'runLeaseReminders']);
         Route::get('/owner/reports/export-excel', [OwnerDataController::class, 'exportReportExcel']);
 
         Route::post('/rooms', [RoomController::class, 'store']);

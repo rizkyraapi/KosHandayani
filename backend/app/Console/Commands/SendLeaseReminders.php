@@ -2,21 +2,29 @@
 
 namespace App\Console\Commands;
 
-use App\Mail\LeaseReminderMail;
 use App\Models\LeaseReminder;
+use App\Models\NotificationLog;
+use App\Models\NotificationSetting;
 use App\Models\RoomOccupancy;
+use App\Services\NotificationDispatcherService;
+use App\Services\WhatsAppGatewayService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
-use Throwable;
 
 class SendLeaseReminders extends Command
 {
     protected $signature = 'lease:send-reminders';
 
-    protected $description = 'Send email reminders for active room occupancy lease end dates.';
+    protected $description = 'Send email and WhatsApp reminders for active room occupancy lease end dates.';
+
+    public function __construct(
+        private readonly NotificationDispatcherService $dispatcher,
+        private readonly WhatsAppGatewayService $whatsapp,
+    ) {
+        parent::__construct();
+    }
 
     public function handle(): int
     {
@@ -27,16 +35,34 @@ class SendLeaseReminders extends Command
             return self::FAILURE;
         }
 
+        $settings = NotificationSetting::current();
+
+        if (! $settings->notify_lease_reminder) {
+            $this->info('Lease reminders skipped because notify_lease_reminder is disabled.');
+
+            return self::SUCCESS;
+        }
+
         $today = Carbon::today();
-        $sentCount = 0;
+        $emailSentCount = 0;
+        $waSentCount = 0;
         $skippedCount = 0;
         $failedCount = 0;
+        $delayMs = app()->runningUnitTests() ? 0 : max(0, (int) $settings->reminder_send_delay_ms);
 
         RoomOccupancy::with(['user', 'room.branch', 'rentalApplication'])
             ->where('status', 'active')
             ->whereNotNull('end_date')
             ->orderBy('end_date')
-            ->chunkById(100, function ($occupancies) use ($today, &$sentCount, &$skippedCount, &$failedCount): void {
+            ->chunkById(100, function ($occupancies) use (
+                $today,
+                $settings,
+                $delayMs,
+                &$emailSentCount,
+                &$waSentCount,
+                &$skippedCount,
+                &$failedCount
+            ): void {
                 foreach ($occupancies as $occupancy) {
                     $reminderType = $this->determineReminderType($occupancy, $today);
 
@@ -46,32 +72,59 @@ class SendLeaseReminders extends Command
                         continue;
                     }
 
-                    if ($this->alreadySent($occupancy->id, $reminderType)) {
+                    $shouldSendEmail = (bool) $settings->email_enabled
+                        && filled($occupancy->user?->email)
+                        && ! $this->alreadySent($occupancy->id, $reminderType, NotificationLog::CHANNEL_EMAIL);
+
+                    $shouldSendWhatsApp = (bool) $settings->whatsapp_enabled
+                        && $this->whatsapp->isEnabled()
+                        && filled($occupancy->user?->phone)
+                        && ! $this->alreadySent($occupancy->id, $reminderType, NotificationLog::CHANNEL_WHATSAPP);
+
+                    if (! $shouldSendEmail && ! $shouldSendWhatsApp) {
                         $skippedCount++;
 
                         continue;
                     }
 
-                    try {
-                        $this->sendReminder($occupancy, $reminderType, $today);
-                        $sentCount++;
-                    } catch (Throwable $exception) {
-                        $failedCount++;
+                    $payload = $this->buildReminderPayload($occupancy, $reminderType, $today);
+                    $dispatchResult = $this->dispatcher->dispatchLeaseReminder(
+                        occupancy: $occupancy,
+                        reminderType: $reminderType,
+                        subject: $payload['subject'],
+                        plainBody: $payload['body'],
+                        emailDetails: $payload['emailDetails'],
+                        whatsappMessage: $payload['whatsappMessage'],
+                        sendEmail: $shouldSendEmail,
+                        sendWhatsApp: $shouldSendWhatsApp,
+                    );
 
-                        Log::error('Lease reminder email failed', [
-                            'room_occupancy_id' => $occupancy->id,
-                            'user_id' => $occupancy->user_id,
-                            'reminder_type' => $reminderType,
-                            'exception_class' => $exception::class,
-                            'message' => $exception->getMessage(),
-                        ]);
+                    if ($dispatchResult['email'] === 'sent') {
+                        $emailSentCount++;
+                    } elseif ($dispatchResult['email'] === 'failed') {
+                        $failedCount++;
+                    }
+
+                    if ($dispatchResult['whatsapp'] === 'sent') {
+                        $waSentCount++;
+                        if ($delayMs > 0) {
+                            usleep($delayMs * 1000);
+                        }
+                    } elseif ($dispatchResult['whatsapp'] === 'failed') {
+                        $failedCount++;
                     }
                 }
             });
 
-        $this->info("Lease reminders sent: {$sentCount}. Skipped: {$skippedCount}. Failed: {$failedCount}.");
+        $totalSent = $emailSentCount + $waSentCount;
+        $this->info("Lease reminders sent: {$totalSent} (Email: {$emailSentCount}, WhatsApp: {$waSentCount}). Skipped: {$skippedCount}. Failed: {$failedCount}.");
 
-        return $failedCount > 0 ? self::FAILURE : self::SUCCESS;
+        // Parallel delivery: if at least one channel succeeded, don't fail the entire command solely because another channel is offline.
+        if ($failedCount > 0 && $totalSent === 0) {
+            return self::FAILURE;
+        }
+
+        return self::SUCCESS;
     }
 
     private function determineReminderType(RoomOccupancy $occupancy, Carbon $today): ?string
@@ -98,16 +151,19 @@ class SendLeaseReminders extends Command
         return 'H-'.$daysLeft;
     }
 
-    private function alreadySent(int $roomOccupancyId, string $reminderType): bool
+    private function alreadySent(int $roomOccupancyId, string $reminderType, string $channel): bool
     {
         return LeaseReminder::query()
             ->where('room_occupancy_id', $roomOccupancyId)
             ->where('reminder_type', $reminderType)
-            ->where('channel', 'email')
+            ->where('channel', $channel)
             ->exists();
     }
 
-    private function sendReminder(RoomOccupancy $occupancy, string $reminderType, Carbon $today): void
+    /**
+     * @return array{subject: string, body: string, emailDetails: array<string, mixed>, whatsappMessage: string}
+     */
+    private function buildReminderPayload(RoomOccupancy $occupancy, string $reminderType, Carbon $today): array
     {
         $user = $occupancy->user;
         $locale = 'id';
@@ -135,37 +191,37 @@ class SendLeaseReminders extends Command
             daysLeft: $daysLeft,
             overdueDays: $overdueDays,
         );
+        $whatsappMessage = $this->buildWhatsAppBody(
+            tenantName: $tenantName,
+            roomName: $roomName,
+            branchName: $branchName,
+            endDate: $formattedEndDate,
+            reminderMessage: $reminderMessage,
+            actionUrl: $actionUrl,
+            daysLeft: $daysLeft,
+            overdueDays: $overdueDays,
+            isOverdue: $isOverdue,
+        );
 
-        Mail::to($user->email)->send(new LeaseReminderMail($subject, $body, [
-            'title' => $subject,
-            'preheader' => $reminderMessage,
-            'eyebrow' => $isOverdue ? 'Masa Sewa Berakhir' : 'Pengingat Sewa',
-            'tenantName' => $tenantName,
-            'roomName' => $roomName,
-            'branchName' => $branchName,
-            'endDate' => $formattedEndDate,
-            'daysLeft' => $isOverdue ? null : $daysLeft,
-            'overdueDays' => $overdueDays,
-            'actionUrl' => $actionUrl,
-            'reminderMessage' => $reminderMessage,
-            'tone' => $isOverdue ? 'overdue' : 'upcoming',
-        ]));
-
-        LeaseReminder::create([
-            'room_occupancy_id' => $occupancy->id,
-            'user_id' => $occupancy->user_id,
-            'channel' => 'email',
-            'reminder_type' => $reminderType,
-            'sent_at' => now(),
-        ]);
-
-        Log::info('Lease reminder email sent', [
-            'room_occupancy_id' => $occupancy->id,
-            'user_id' => $occupancy->user_id,
-            'email' => $user->email,
-            'reminder_type' => $reminderType,
-            'end_date' => optional($occupancy->end_date)->toDateString(),
-        ]);
+        return [
+            'subject' => $subject,
+            'body' => $body,
+            'emailDetails' => [
+                'title' => $subject,
+                'preheader' => $reminderMessage,
+                'eyebrow' => $isOverdue ? 'Masa Sewa Berakhir' : 'Pengingat Sewa',
+                'tenantName' => $tenantName,
+                'roomName' => $roomName,
+                'branchName' => $branchName,
+                'endDate' => $formattedEndDate,
+                'daysLeft' => $isOverdue ? null : $daysLeft,
+                'overdueDays' => $overdueDays,
+                'actionUrl' => $actionUrl,
+                'reminderMessage' => $reminderMessage,
+                'tone' => $isOverdue ? 'overdue' : 'upcoming',
+            ],
+            'whatsappMessage' => $whatsappMessage,
+        ];
     }
 
     private function getDurationInMonths(string $duration): int
@@ -203,7 +259,7 @@ class SendLeaseReminders extends Command
 
     private function leaseActionUrl(RoomOccupancy $occupancy): string
     {
-        return rtrim(config('app.frontend_url'), '/').'/tenant/perpanjang-sewa';
+        return rtrim((string) config('app.frontend_url'), '/').'/tenant/perpanjang-sewa';
     }
 
     private function buildPlainTextBody(
@@ -238,5 +294,36 @@ class SendLeaseReminders extends Command
         $lines[] = 'KosHandayani';
 
         return implode("\n", $lines);
+    }
+
+    private function buildWhatsAppBody(
+        string $tenantName,
+        string $roomName,
+        string $branchName,
+        string $endDate,
+        string $reminderMessage,
+        string $actionUrl,
+        int $daysLeft,
+        ?int $overdueDays,
+        bool $isOverdue,
+    ): string {
+        $heading = $isOverdue ? 'Masa Sewa Berakhir' : 'Pengingat Jatuh Tempo Sewa';
+        $statusLine = $overdueDays !== null
+            ? "• Keterlambatan: *{$overdueDays} hari*"
+            : "• Sisa waktu: *{$daysLeft} hari*";
+
+        return implode("\n", [
+            "*[KosHandayani - {$heading}]*",
+            '',
+            "Halo *{$tenantName}*,",
+            ucfirst($reminderMessage),
+            '',
+            "• Kamar: *{$roomName}*",
+            "• Cabang: *{$branchName}*",
+            "• Tanggal berakhir: *{$endDate}*",
+            $statusLine,
+            '',
+            "Perpanjang sewa online: {$actionUrl}",
+        ]);
     }
 }

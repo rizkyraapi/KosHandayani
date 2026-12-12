@@ -1146,10 +1146,14 @@ export default function Page() {
             .then(() => refreshAfterPayment(t('messages.paymentPending')));
         },
         onError: () => {
-          void refreshAfterPayment(t('status.paymentFailed'));
+          void syncPaymentStatus(orderId)
+            .catch(() => null)
+            .then(() => refreshAfterPayment(t('status.paymentFailed')));
         },
         onClose: () => {
-          setPaymentMessage(t('messages.paymentCancelled'));
+          void syncPaymentStatus(orderId)
+            .catch(() => null)
+            .then(() => refreshAfterPayment(t('messages.paymentCancelled')));
         },
       });
     } catch (error) {

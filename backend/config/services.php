@@ -39,6 +39,14 @@ return [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'client_key' => env('MIDTRANS_CLIENT_KEY'),
         'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+        'snap_expiry_minutes' => (int) env('MIDTRANS_SNAP_EXPIRY_MINUTES', 1440),
+    ],
+
+    'whatsapp' => [
+        'enabled' => env('WHATSAPP_GATEWAY_ENABLED', true),
+        'url' => env('WHATSAPP_GATEWAY_URL', 'http://127.0.0.1:3001'),
+        'api_key' => env('WHATSAPP_GATEWAY_API_KEY', 'koshandayani-wa-local-secret'),
+        'timeout' => (int) env('WHATSAPP_GATEWAY_TIMEOUT', 15),
     ],
 
 ];

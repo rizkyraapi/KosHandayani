@@ -7,6 +7,7 @@ use App\Models\RentalApplication;
 use App\Models\Room;
 use App\Models\RoomOccupancy;
 use App\Services\MidtransService;
+use App\Services\NotificationDispatcherService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -29,7 +30,10 @@ class PaymentController extends Controller
         12 => 300000,
     ];
 
-    public function __construct(private readonly MidtransService $midtrans) {}
+    public function __construct(
+        private readonly MidtransService $midtrans,
+        private readonly NotificationDispatcherService $notifications,
+    ) {}
 
     public function create(Request $request): JsonResponse
     {
@@ -46,6 +50,17 @@ class PaymentController extends Controller
         }
 
         try {
+            $existingInitialPayment = Payment::query()
+                ->where('rental_application_id', $validator->validated()['rental_application_id'])
+                ->where('payment_category', Payment::CATEGORY_INITIAL_RENT)
+                ->where('transaction_status', 'pending')
+                ->whereHas('rentalApplication', fn ($query) => $query->where('user_id', $request->user()->id))
+                ->first();
+
+            if ($existingInitialPayment) {
+                $this->reconcilePendingPayment($existingInitialPayment);
+            }
+
             $payment = DB::transaction(function () use ($request, $validator): Payment {
                 $application = RentalApplication::with(['payment', 'room', 'user'])
                     ->where('user_id', $request->user()->id)
@@ -114,7 +129,12 @@ class PaymentController extends Controller
                     'transaction_status' => 'pending',
                 ]);
 
-                if ($application->payment_status === 'failed' || $this->paymentAmountsChanged($payment, $amounts)) {
+                $needsFreshOrder = $application->payment_status === 'failed'
+                    || ($payment->exists && $this->isFailedStatus((string) $payment->transaction_status))
+                    || ($payment->exists && $payment->transaction_status === 'pending' && $this->isLocallyExpired($payment))
+                    || $this->paymentAmountsChanged($payment, $amounts);
+
+                if ($needsFreshOrder) {
                     $payment->order_id = $this->generateOrderId($application);
                     $payment->snap_token = null;
                     $payment->transaction_id = null;
@@ -184,6 +204,10 @@ class PaymentController extends Controller
             ], 404);
         }
 
+        $this->reconcilePendingRenewalsForOccupancy($occupancy->id);
+        $occupancy->refresh();
+        $occupancy->load(['room.branch', 'rentalApplication.payment']);
+
         return response()->json([
             'success' => true,
             'data' => $this->formatRenewalContext($occupancy),
@@ -205,6 +229,11 @@ class PaymentController extends Controller
         }
 
         try {
+            $activeOccupancyPreview = $this->activeOccupancyQuery((int) $request->user()->id)->first();
+            if ($activeOccupancyPreview) {
+                $this->reconcilePendingRenewalsForOccupancy($activeOccupancyPreview->id);
+            }
+
             $payment = DB::transaction(function () use ($request, $validator): Payment {
                 $durationMonths = (int) $validator->validated()['duration_months'];
                 $occupancy = $this->activeOccupancyQuery((int) $request->user()->id)
@@ -248,6 +277,11 @@ class PaymentController extends Controller
                     ->where('transaction_status', 'pending')
                     ->lockForUpdate()
                     ->first();
+
+                if ($pendingRenewal && $this->isLocallyExpired($pendingRenewal)) {
+                    $this->markPaymentLocallyExpired($pendingRenewal);
+                    $pendingRenewal = null;
+                }
 
                 if ($pendingRenewal) {
                     abort(response()->json([
@@ -393,7 +427,39 @@ class PaymentController extends Controller
                 ->where('order_id', $orderId)
                 ->whereHas('rentalApplication', fn ($query) => $query->where('user_id', $request->user()->id))
                 ->firstOrFail();
-            $statusPayload = $this->midtrans->getTransactionStatus($ownedPayment->order_id);
+
+            try {
+                $statusPayload = $this->midtrans->getTransactionStatus($ownedPayment->order_id);
+            } catch (Throwable $statusException) {
+                if (! $this->isMidtransNotFoundError($statusException)) {
+                    throw $statusException;
+                }
+
+                if ($ownedPayment->transaction_status === 'pending' && $this->isLocallyExpired($ownedPayment)) {
+                    $expiredPayment = DB::transaction(function () use ($request, $orderId): Payment {
+                        $payment = Payment::with(['rentalApplication.room.branch', 'roomOccupancy'])
+                            ->where('order_id', $orderId)
+                            ->whereHas('rentalApplication', fn ($query) => $query->where('user_id', $request->user()->id))
+                            ->lockForUpdate()
+                            ->firstOrFail();
+
+                        return $this->markPaymentLocallyExpired($payment);
+                    });
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Waktu pembayaran telah habis. Silakan buat pembayaran baru.',
+                        'data' => $expiredPayment,
+                    ]);
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Pembayaran belum dipilih di jendela Midtrans. Anda dapat melanjutkan atau membatalkannya.',
+                    'data' => $ownedPayment->fresh(['rentalApplication.room.branch', 'roomOccupancy']),
+                ]);
+            }
+
             $payment = DB::transaction(function () use ($request, $orderId, $statusPayload): Payment {
                 $payment = Payment::with(['rentalApplication.room', 'roomOccupancy'])
                     ->where('order_id', $orderId)
@@ -425,10 +491,123 @@ class PaymentController extends Controller
         ]);
     }
 
+    public function cancelPending(Request $request, Payment $payment): JsonResponse
+    {
+        if ($response = $this->ensureTenant($request)) {
+            return $response;
+        }
+
+        $payment->loadMissing(['rentalApplication.room.branch', 'roomOccupancy']);
+
+        if (! $payment->rentalApplication || (int) $payment->rentalApplication->user_id !== (int) $request->user()->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pembayaran tidak ditemukan',
+            ], 404);
+        }
+
+        if ($payment->transaction_status !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pembayaran yang masih menunggu penyelesaian yang dapat dibatalkan.',
+            ], 422);
+        }
+
+        // First verify with Midtrans (when configured) so we never cancel an order that already settled.
+        if (filled(config('services.midtrans.server_key')) && filled($payment->order_id)) {
+            try {
+                $statusPayload = $this->midtrans->getTransactionStatus($payment->order_id);
+                $remoteStatus = $this->effectiveTransactionStatus($statusPayload, 'pending');
+
+                if ($this->isSuccessfulStatus($remoteStatus)) {
+                    $paidPayment = DB::transaction(function () use ($payment, $statusPayload): Payment {
+                        $locked = Payment::with(['rentalApplication.room', 'roomOccupancy'])
+                            ->lockForUpdate()
+                            ->findOrFail($payment->id);
+
+                        return $this->updatePaymentFromMidtransStatus($locked, $statusPayload);
+                    });
+
+                    return response()->json([
+                        'success' => true,
+                        'already_paid' => true,
+                        'message' => 'Pembayaran Anda ternyata sudah berhasil/lunas dan tidak dibatalkan.',
+                        'data' => $paidPayment,
+                    ]);
+                }
+
+                if ($remoteStatus === 'pending') {
+                    try {
+                        $this->midtrans->cancelTransaction($payment->order_id);
+                    } catch (Throwable $cancelException) {
+                        Log::info('Midtrans cancel transaction returned non-fatal response', [
+                            'payment_id' => $payment->id,
+                            'order_id' => $payment->order_id,
+                            'message' => $cancelException->getMessage(),
+                        ]);
+                    }
+                }
+            } catch (Throwable $statusException) {
+                if (! $this->isMidtransNotFoundError($statusException)) {
+                    Log::info('Midtrans status check before cancel skipped', [
+                        'payment_id' => $payment->id,
+                        'order_id' => $payment->order_id,
+                        'message' => $statusException->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        $cancelled = DB::transaction(function () use ($payment): Payment {
+            $locked = Payment::with(['rentalApplication.room.branch', 'roomOccupancy'])
+                ->lockForUpdate()
+                ->findOrFail($payment->id);
+
+            if ($this->isSuccessfulStatus((string) $locked->transaction_status)) {
+                return $locked;
+            }
+
+            $locked->update([
+                'transaction_status' => 'cancel',
+                'snap_token' => null,
+            ]);
+
+            if (
+                $locked->payment_category === Payment::CATEGORY_INITIAL_RENT
+                && $locked->rentalApplication
+                && $locked->rentalApplication->payment_status !== 'paid'
+            ) {
+                $locked->rentalApplication->update([
+                    'payment_status' => 'unpaid',
+                ]);
+            }
+
+            return $locked->fresh(['rentalApplication.room.branch', 'roomOccupancy']);
+        });
+
+        return response()->json([
+            'success' => true,
+            'already_paid' => false,
+            'message' => 'Pembayaran tertunda berhasil dibatalkan. Anda sekarang dapat membuat pembayaran baru.',
+            'data' => $cancelled,
+        ]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         if ($response = $this->ensureTenant($request)) {
             return $response;
+        }
+
+        $pendingPayments = Payment::query()
+            ->where('transaction_status', 'pending')
+            ->whereHas('rentalApplication', fn ($query) => $query->where('user_id', $request->user()->id))
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        foreach ($pendingPayments as $pendingPayment) {
+            $this->reconcilePendingPayment($pendingPayment);
         }
 
         $payments = Payment::with(['rentalApplication.room.branch', 'rentalApplication.roomOccupancy', 'roomOccupancy'])
@@ -640,12 +819,13 @@ class PaymentController extends Controller
 
     private function updatePaymentFromMidtransStatus(Payment $payment, array $payload): Payment
     {
+        $wasAlreadySuccessful = $this->isSuccessfulStatus((string) $payment->transaction_status);
         $status = $this->effectiveTransactionStatus($payload, (string) $payment->transaction_status);
         $grossAmount = $payload['gross_amount'] ?? $payment->gross_amount;
 
         $this->assertMatchingGrossAmount($payment, $grossAmount);
 
-        if ($this->isSuccessfulStatus((string) $payment->transaction_status) && ! $this->isSuccessfulStatus($status)) {
+        if ($wasAlreadySuccessful && ! $this->isSuccessfulStatus($status)) {
             return $payment->fresh(['rentalApplication.room.branch', 'roomOccupancy']);
         }
 
@@ -657,6 +837,7 @@ class PaymentController extends Controller
             'transaction_id' => $payload['transaction_id'] ?? $payment->transaction_id,
             'payment_type' => $payload['payment_type'] ?? $payment->payment_type,
             'transaction_status' => $status,
+            'snap_token' => $this->isFailedStatus($status) ? null : $payment->snap_token,
             'paid_at' => $this->isSuccessfulStatus($status)
                 ? ($payment->paid_at ?? now())
                 : $payment->paid_at,
@@ -667,6 +848,11 @@ class PaymentController extends Controller
 
         if ($this->isSuccessfulStatus($status)) {
             $this->applySuccessfulPayment($payment->fresh(['rentalApplication.room', 'roomOccupancy']));
+
+            if (! $wasAlreadySuccessful) {
+                $paidPayment = $payment->fresh(['rentalApplication.user', 'rentalApplication.room.branch', 'roomOccupancy']);
+                DB::afterCommit(fn () => $this->notifications->notifyPaymentPaid($paidPayment));
+            }
         }
 
         if ($this->isFailedStatus($status)) {
@@ -715,6 +901,10 @@ class PaymentController extends Controller
                 'phone' => $application->user?->phone,
             ],
             'item_details' => $itemDetails,
+            'expiry' => [
+                'unit' => 'minutes',
+                'duration' => $this->snapExpiryMinutes(),
+            ],
         ];
 
         if ($finishUrl) {
@@ -850,13 +1040,121 @@ class PaymentController extends Controller
             'pending_renewal_payment' => $pendingRenewal ? [
                 'id' => $pendingRenewal->id,
                 'order_id' => $pendingRenewal->order_id,
+                'duration_months' => $pendingRenewal->duration_months,
+                'subtotal_amount' => $pendingRenewal->subtotal_amount,
+                'discount_amount' => $pendingRenewal->discount_amount,
                 'gross_amount' => $pendingRenewal->gross_amount,
                 'snap_token' => $pendingRenewal->snap_token,
                 'transaction_status' => $pendingRenewal->transaction_status,
                 'period_start' => optional($pendingRenewal->period_start)->toDateString(),
                 'period_end' => optional($pendingRenewal->period_end)->toDateString(),
+                'created_at' => optional($pendingRenewal->created_at)->toIso8601String(),
+                'expires_at' => optional($this->resolvePaymentExpiresAt($pendingRenewal))->toIso8601String(),
             ] : null,
         ];
+    }
+
+    private function reconcilePendingRenewalsForOccupancy(int $occupancyId): void
+    {
+        $pendingRenewals = Payment::query()
+            ->where('room_occupancy_id', $occupancyId)
+            ->where('payment_category', Payment::CATEGORY_RENEWAL)
+            ->where('transaction_status', 'pending')
+            ->latest()
+            ->get();
+
+        foreach ($pendingRenewals as $pendingRenewal) {
+            $this->reconcilePendingPayment($pendingRenewal);
+        }
+    }
+
+    private function reconcilePendingPayment(Payment $payment): Payment
+    {
+        if ($payment->transaction_status !== 'pending') {
+            return $payment;
+        }
+
+        if (filled(config('services.midtrans.server_key')) && filled($payment->order_id)) {
+            try {
+                $statusPayload = $this->midtrans->getTransactionStatus($payment->order_id);
+
+                return DB::transaction(function () use ($payment, $statusPayload): Payment {
+                    $locked = Payment::with(['rentalApplication.room', 'roomOccupancy'])
+                        ->lockForUpdate()
+                        ->findOrFail($payment->id);
+
+                    if ($locked->transaction_status !== 'pending') {
+                        return $locked;
+                    }
+
+                    return $this->updatePaymentFromMidtransStatus($locked, $statusPayload);
+                });
+            } catch (Throwable $exception) {
+                if (! $this->isMidtransNotFoundError($exception)) {
+                    Log::info('Pending payment reconciliation with Midtrans failed', [
+                        'payment_id' => $payment->id,
+                        'order_id' => $payment->order_id,
+                        'message' => $exception->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        if ($this->isLocallyExpired($payment)) {
+            return DB::transaction(function () use ($payment): Payment {
+                $locked = Payment::with(['rentalApplication.room', 'roomOccupancy'])
+                    ->lockForUpdate()
+                    ->findOrFail($payment->id);
+
+                return $this->markPaymentLocallyExpired($locked);
+            });
+        }
+
+        return $payment;
+    }
+
+    private function markPaymentLocallyExpired(Payment $payment): Payment
+    {
+        if ($payment->transaction_status !== 'pending') {
+            return $payment;
+        }
+
+        $payment->update([
+            'transaction_status' => 'expire',
+            'snap_token' => null,
+        ]);
+
+        $this->applyFailedPayment($payment->fresh(['rentalApplication']));
+
+        return $payment->fresh(['rentalApplication.room.branch', 'roomOccupancy']);
+    }
+
+    private function snapExpiryMinutes(): int
+    {
+        return max(5, (int) config('services.midtrans.snap_expiry_minutes', 1440));
+    }
+
+    private function resolvePaymentExpiresAt(Payment $payment): ?Carbon
+    {
+        $issuedAt = $payment->updated_at ?? $payment->created_at;
+
+        return $issuedAt ? $issuedAt->copy()->addMinutes($this->snapExpiryMinutes()) : null;
+    }
+
+    private function isLocallyExpired(Payment $payment): bool
+    {
+        $expiresAt = $this->resolvePaymentExpiresAt($payment);
+
+        return $expiresAt !== null && now()->greaterThanOrEqualTo($expiresAt);
+    }
+
+    private function isMidtransNotFoundError(Throwable $exception): bool
+    {
+        $message = strtolower($exception->getMessage());
+
+        return (int) $exception->getCode() === 404
+            || str_contains($message, "transaction doesn't exist")
+            || str_contains($message, '404');
     }
 
     private function generateOrderId(RentalApplication $application): string

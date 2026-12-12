@@ -1052,6 +1052,220 @@ class PaymentFlowTest extends TestCase
         ]);
     }
 
+    public function test_renewal_context_reconciles_expired_midtrans_pending_payment_and_clears_snap_token(): void
+    {
+        config(['services.midtrans.server_key' => 'test-midtrans-server-key']);
+
+        $tenant = User::factory()->create(['role' => 'tenant']);
+        $room = $this->createOccupiedRoom(500000);
+        $application = $this->createPaidApplication($tenant, $room);
+        $occupancy = $this->createActiveOccupancy($tenant, $room, $application);
+
+        $payment = Payment::create([
+            'rental_application_id' => $application->id,
+            'room_occupancy_id' => $occupancy->id,
+            'payment_category' => Payment::CATEGORY_RENEWAL,
+            'order_id' => 'KH-REN-'.$occupancy->id.'-expired-remote',
+            'subtotal_amount' => 1500000,
+            'discount_amount' => 100000,
+            'duration_months' => 3,
+            'monthly_price' => 500000,
+            'gross_amount' => 1400000,
+            'transaction_status' => 'pending',
+            'snap_token' => 'stale-snap-token',
+        ]);
+
+        $midtrans = Mockery::mock(MidtransService::class);
+        $midtrans->shouldReceive('getTransactionStatus')
+            ->once()
+            ->with($payment->order_id)
+            ->andReturn([
+                'order_id' => $payment->order_id,
+                'transaction_status' => 'expire',
+                'gross_amount' => '1400000.00',
+            ]);
+        $this->app->instance(MidtransService::class, $midtrans);
+
+        $this
+            ->actingAs($tenant)
+            ->getJson('/api/payments/renewal-context')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.pending_renewal_payment', null);
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'transaction_status' => 'expire',
+            'snap_token' => null,
+        ]);
+    }
+
+    public function test_locally_expired_pending_renewal_unblocks_creating_new_renewal_even_when_midtrans_returns_404(): void
+    {
+        config([
+            'services.midtrans.server_key' => 'test-midtrans-server-key',
+            'services.midtrans.snap_expiry_minutes' => 60,
+        ]);
+
+        $tenant = User::factory()->create(['role' => 'tenant']);
+        $room = $this->createOccupiedRoom(500000);
+        $application = $this->createPaidApplication($tenant, $room);
+        $occupancy = $this->createActiveOccupancy($tenant, $room, $application);
+
+        $stalePayment = Payment::create([
+            'rental_application_id' => $application->id,
+            'room_occupancy_id' => $occupancy->id,
+            'payment_category' => Payment::CATEGORY_RENEWAL,
+            'order_id' => 'KH-REN-'.$occupancy->id.'-abandoned',
+            'subtotal_amount' => 1500000,
+            'discount_amount' => 100000,
+            'duration_months' => 3,
+            'monthly_price' => 500000,
+            'gross_amount' => 1400000,
+            'transaction_status' => 'pending',
+            'snap_token' => 'abandoned-snap-token',
+        ]);
+        Payment::whereKey($stalePayment->id)->update([
+            'created_at' => now()->subHours(2),
+            'updated_at' => now()->subHours(2),
+        ]);
+
+        $midtrans = Mockery::mock(MidtransService::class);
+        $midtrans->shouldReceive('getTransactionStatus')
+            ->once()
+            ->with($stalePayment->order_id)
+            ->andThrow(new \RuntimeException("Midtrans API is returning API error. HTTP status code: 404 API response: {\"status_code\":\"404\",\"status_message\":\"Transaction doesn't exist.\"}", 404));
+        $midtrans->shouldReceive('createSnapToken')
+            ->once()
+            ->andReturn('fresh-renewal-snap-token');
+        $this->app->instance(MidtransService::class, $midtrans);
+
+        $this
+            ->actingAs($tenant)
+            ->postJson('/api/payments/renewal/create', [
+                'duration_months' => 1,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('snap_token', 'fresh-renewal-snap-token');
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $stalePayment->id,
+            'transaction_status' => 'expire',
+            'snap_token' => null,
+        ]);
+        $this->assertDatabaseHas('payments', [
+            'room_occupancy_id' => $occupancy->id,
+            'payment_category' => Payment::CATEGORY_RENEWAL,
+            'duration_months' => 1,
+            'transaction_status' => 'pending',
+            'snap_token' => 'fresh-renewal-snap-token',
+        ]);
+    }
+
+    public function test_tenant_can_cancel_pending_renewal_payment_and_choose_new_duration(): void
+    {
+        config(['services.midtrans.server_key' => 'test-midtrans-server-key']);
+
+        $tenant = User::factory()->create(['role' => 'tenant']);
+        $room = $this->createOccupiedRoom(500000);
+        $application = $this->createPaidApplication($tenant, $room);
+        $occupancy = $this->createActiveOccupancy($tenant, $room, $application);
+
+        $pendingPayment = Payment::create([
+            'rental_application_id' => $application->id,
+            'room_occupancy_id' => $occupancy->id,
+            'payment_category' => Payment::CATEGORY_RENEWAL,
+            'order_id' => 'KH-REN-'.$occupancy->id.'-cancel-me',
+            'subtotal_amount' => 1500000,
+            'discount_amount' => 100000,
+            'duration_months' => 3,
+            'monthly_price' => 500000,
+            'gross_amount' => 1400000,
+            'transaction_status' => 'pending',
+            'snap_token' => 'pending-token-to-cancel',
+        ]);
+
+        $midtrans = Mockery::mock(MidtransService::class);
+        $midtrans->shouldReceive('getTransactionStatus')
+            ->once()
+            ->with($pendingPayment->order_id)
+            ->andReturn([
+                'order_id' => $pendingPayment->order_id,
+                'transaction_status' => 'pending',
+                'gross_amount' => '1400000.00',
+            ]);
+        $midtrans->shouldReceive('cancelTransaction')
+            ->once()
+            ->with($pendingPayment->order_id)
+            ->andReturn(['transaction_status' => 'cancel']);
+        $this->app->instance(MidtransService::class, $midtrans);
+
+        $this
+            ->actingAs($tenant)
+            ->postJson('/api/payments/'.$pendingPayment->id.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('already_paid', false)
+            ->assertJsonPath('data.transaction_status', 'cancel');
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $pendingPayment->id,
+            'transaction_status' => 'cancel',
+            'snap_token' => null,
+        ]);
+    }
+
+    public function test_cancel_pending_payment_does_not_cancel_if_midtrans_already_settled(): void
+    {
+        config(['services.midtrans.server_key' => 'test-midtrans-server-key']);
+
+        $tenant = User::factory()->create(['role' => 'tenant']);
+        $room = $this->createOccupiedRoom(500000);
+        $application = $this->createPaidApplication($tenant, $room);
+        $occupancy = $this->createActiveOccupancy($tenant, $room, $application);
+
+        $pendingPayment = Payment::create([
+            'rental_application_id' => $application->id,
+            'room_occupancy_id' => $occupancy->id,
+            'payment_category' => Payment::CATEGORY_RENEWAL,
+            'order_id' => 'KH-REN-'.$occupancy->id.'-already-paid',
+            'subtotal_amount' => 1500000,
+            'discount_amount' => 100000,
+            'duration_months' => 3,
+            'monthly_price' => 500000,
+            'period_start' => '2026-09-11',
+            'period_end' => '2026-12-11',
+            'gross_amount' => 1400000,
+            'transaction_status' => 'pending',
+            'snap_token' => 'paid-token',
+        ]);
+
+        $midtrans = Mockery::mock(MidtransService::class);
+        $midtrans->shouldReceive('getTransactionStatus')
+            ->once()
+            ->with($pendingPayment->order_id)
+            ->andReturn([
+                'order_id' => $pendingPayment->order_id,
+                'transaction_status' => 'settlement',
+                'gross_amount' => '1400000.00',
+                'transaction_id' => 'tx-settled-999',
+                'payment_type' => 'qris',
+            ]);
+        $midtrans->shouldNotReceive('cancelTransaction');
+        $this->app->instance(MidtransService::class, $midtrans);
+
+        $this
+            ->actingAs($tenant)
+            ->postJson('/api/payments/'.$pendingPayment->id.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('already_paid', true)
+            ->assertJsonPath('data.transaction_status', 'settlement');
+
+        $this->assertSame('2026-12-11', $occupancy->fresh()?->end_date?->toDateString());
+    }
+
     private function payloadItemTotal(array $items): int
     {
         return array_reduce(

@@ -6,6 +6,7 @@ use Midtrans\Config;
 use Midtrans\Snap;
 use Midtrans\Transaction;
 use RuntimeException;
+use Throwable;
 
 class MidtransService
 {
@@ -21,6 +22,22 @@ class MidtransService
         $this->configure();
 
         return (array) Transaction::status($orderId);
+    }
+
+    public function cancelTransaction(string $orderId): array
+    {
+        $this->configure();
+
+        return (array) Transaction::cancel($orderId);
+    }
+
+    public function isTransactionNotFoundException(Throwable $exception): bool
+    {
+        $message = strtolower($exception->getMessage());
+
+        return (int) $exception->getCode() === 404
+            || str_contains($message, "transaction doesn't exist")
+            || str_contains($message, '404');
     }
 
     public function isValidNotificationSignature(array $payload): bool

@@ -3,6 +3,7 @@
 import {
   BarChart3,
   BedDouble,
+  Bell,
   Building2,
   ClipboardList,
   CircleHelp,
@@ -46,6 +47,7 @@ export const ownerNavItems: AppNavItem[] = [
   { labelKey: 'common.payments', href: '/owner/payments', icon: ReceiptText },
   { labelKey: 'common.expenses', href: '/owner/expenses', icon: WalletCards },
   { labelKey: 'common.reports', href: '/owner/reports', icon: BarChart3 },
+  { labelKey: 'nav.ownerNotifications', href: '/owner/notifications', icon: Bell },
 ];
 
 export function isActiveNavItem(pathname: string, item: Pick<AppNavItem, 'href' | 'exact'>) {

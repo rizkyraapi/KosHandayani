@@ -6,6 +6,7 @@ use App\Http\Requests\StoreRentalApplicationRequest;
 use App\Models\Payment;
 use App\Models\RentalApplication;
 use App\Models\Room;
+use App\Services\NotificationDispatcherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +19,10 @@ use Throwable;
 
 class RentalApplicationController extends Controller
 {
+    public function __construct(
+        private readonly NotificationDispatcherService $notifications,
+    ) {}
+
     public function store(StoreRentalApplicationRequest $request): JsonResponse
     {
         $validated = $request->validated();
@@ -47,6 +52,7 @@ class RentalApplicationController extends Controller
         }
 
         $application->load(['user', 'payment', 'roomOccupancy', 'room.branch', 'room.facilities', 'room.images']);
+        $this->notifications->notifyNewApplicationToOwner($application);
 
         return response()->json([
             'success' => true,
@@ -181,8 +187,9 @@ class RentalApplicationController extends Controller
         }
 
         $validated = $validator->validated();
+        $decisionChanged = false;
 
-        $application = DB::transaction(function () use ($id, $validated): RentalApplication {
+        $application = DB::transaction(function () use ($id, $validated, &$decisionChanged): RentalApplication {
             $application = RentalApplication::lockForUpdate()->findOrFail($id);
             $room = $application->room_id
                 ? Room::query()->lockForUpdate()->find($application->room_id)
@@ -198,6 +205,7 @@ class RentalApplicationController extends Controller
             }
 
             $statusChanged = $application->status !== $validated['status'];
+            $decisionChanged = $statusChanged;
 
             $updates = [
                 'owner_notes' => $validated['owner_notes'] ?? $application->owner_notes,
@@ -262,6 +270,14 @@ class RentalApplicationController extends Controller
 
             return $application->fresh(['user', 'payment', 'payments', 'room.branch', 'room.facilities', 'room.images']);
         });
+
+        if ($decisionChanged) {
+            if ($application->status === 'approved') {
+                $this->notifications->notifyApplicationApproved($application);
+            } elseif ($application->status === 'rejected') {
+                $this->notifications->notifyApplicationRejected($application);
+            }
+        }
 
         return response()->json([
             'success' => true,

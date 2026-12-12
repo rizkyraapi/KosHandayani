@@ -388,7 +388,12 @@ export type RenewalContext = {
   room: Partial<ApiRoom> | null;
   rental_application: Pick<RentalApplication, 'id' | 'duration' | 'status' | 'payment_status'> | null;
   duration_options: RenewalDurationOption[];
-  pending_renewal_payment?: Pick<Payment, 'id' | 'order_id' | 'gross_amount' | 'snap_token' | 'transaction_status' | 'period_start' | 'period_end'> | null;
+  pending_renewal_payment?: (Pick<
+    Payment,
+    'id' | 'order_id' | 'duration_months' | 'subtotal_amount' | 'discount_amount' | 'gross_amount' | 'snap_token' | 'transaction_status' | 'period_start' | 'period_end' | 'created_at'
+  > & {
+    expires_at?: string | null;
+  }) | null;
 };
 
 type CreatePaymentResponse = {
@@ -564,6 +569,22 @@ export async function syncPaymentStatus(orderId: string): Promise<Payment> {
   });
 
   return unwrapData(data, 'Status pembayaran belum dapat diperbarui.');
+}
+
+export async function cancelPendingPayment(paymentId: number): Promise<{
+  message: string;
+  already_paid: boolean;
+  data: Payment;
+}> {
+  const { data } = await apiClient.post<ApiEnvelope<Payment> & { already_paid?: boolean }>(
+    `/payments/${paymentId}/cancel`,
+  );
+
+  return {
+    message: data.message ?? 'Pembayaran tertunda berhasil dibatalkan.',
+    already_paid: Boolean(data.already_paid),
+    data: unwrapData(data, 'Pembayaran tertunda belum dapat dibatalkan.'),
+  };
 }
 
 export async function resendEmailVerification(): Promise<ApiEnvelope<null>> {
@@ -1235,4 +1256,162 @@ export async function exportOwnerReportExcel(filters?: OwnerReportFilters): Prom
     'laporan-keuangan-kos-handayani.xlsx',
     filters,
   );
+}
+
+export interface OwnerNotificationSettings {
+  email_enabled: boolean;
+  whatsapp_enabled: boolean;
+  owner_whatsapp: string | null;
+  owner_email: string | null;
+  notify_lease_reminder: boolean;
+  notify_application_approved: boolean;
+  notify_application_rejected: boolean;
+  notify_payment_paid: boolean;
+  notify_new_application_owner: boolean;
+  reminder_send_delay_ms: number;
+  updated_at?: string | null;
+}
+
+export interface WhatsAppGatewayStatus {
+  enabled: boolean;
+  reachable: boolean;
+  connected: boolean;
+  status: 'disabled' | 'offline' | 'initializing' | 'qr_ready' | 'authenticated' | 'ready' | 'disconnected' | 'error' | string;
+  qr_data_url: string | null;
+  connected_user: {
+    pushname?: string | null;
+    number?: string | null;
+    wid?: string | null;
+  } | null;
+  last_error: string | null;
+  gateway_url: string;
+  updated_at?: string | null;
+}
+
+export interface OwnerNotificationOverview {
+  stats: {
+    total_sent: number;
+    total_failed: number;
+    whatsapp_sent: number;
+    email_sent: number;
+    sent_today: number;
+  };
+  settings: OwnerNotificationSettings;
+  whatsapp: WhatsAppGatewayStatus;
+}
+
+export interface OwnerNotificationLog {
+  id: number;
+  user_id: number | null;
+  room_occupancy_id: number | null;
+  rental_application_id: number | null;
+  payment_id: number | null;
+  event_type: string;
+  event_label: string;
+  channel: 'email' | 'whatsapp' | string;
+  recipient: string;
+  recipient_name: string | null;
+  subject: string | null;
+  message: string;
+  status: 'sent' | 'failed' | 'skipped' | string;
+  error_message: string | null;
+  external_id: string | null;
+  attempts: number;
+  can_retry: boolean;
+  sent_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export type OwnerNotificationLogFilters = Partial<{
+  channel: string;
+  status: string;
+  event_type: string;
+  search: string;
+  limit: number;
+}>;
+
+export async function getOwnerNotificationOverview(): Promise<OwnerNotificationOverview> {
+  const { data } = await apiClient.get<ApiEnvelope<OwnerNotificationOverview>>('/owner/notifications/overview');
+
+  return unwrapData(data, 'Ringkasan notifikasi belum dapat dimuat.');
+}
+
+export async function getOwnerWhatsAppStatus(): Promise<WhatsAppGatewayStatus> {
+  const { data } = await apiClient.get<ApiEnvelope<WhatsAppGatewayStatus>>('/owner/notifications/whatsapp/status');
+
+  return unwrapData(data, 'Status WhatsApp Gateway belum dapat dimuat.');
+}
+
+export async function reconnectOwnerWhatsApp(): Promise<{ message: string; data?: WhatsAppGatewayStatus }> {
+  const { data } = await apiClient.post<ApiEnvelope<WhatsAppGatewayStatus>>('/owner/notifications/whatsapp/reconnect');
+
+  return {
+    message: data.message || 'Permintaan reconnect telah dikirim.',
+    data: data.data,
+  };
+}
+
+export async function logoutOwnerWhatsApp(): Promise<{ message: string; data?: WhatsAppGatewayStatus }> {
+  const { data } = await apiClient.post<ApiEnvelope<WhatsAppGatewayStatus>>('/owner/notifications/whatsapp/logout');
+
+  return {
+    message: data.message || 'Sesi WhatsApp telah diputus.',
+    data: data.data,
+  };
+}
+
+export async function sendOwnerWhatsAppTest(payload: {
+  phone: string;
+  message?: string;
+}): Promise<{ message: string; data: OwnerNotificationLog }> {
+  const { data } = await apiClient.post<ApiEnvelope<OwnerNotificationLog>>('/owner/notifications/whatsapp/test', payload);
+
+  return {
+    message: data.message || 'Pesan tes WhatsApp berhasil dikirim.',
+    data: unwrapData(data, 'Pesan tes gagal dikirim.'),
+  };
+}
+
+export async function updateOwnerNotificationSettings(
+  payload: Omit<OwnerNotificationSettings, 'updated_at'>,
+): Promise<{ message: string; data: OwnerNotificationSettings }> {
+  const { data } = await apiClient.put<ApiEnvelope<OwnerNotificationSettings>>('/owner/notifications/settings', payload);
+
+  return {
+    message: data.message || 'Pengaturan notifikasi berhasil disimpan.',
+    data: unwrapData(data, 'Pengaturan notifikasi gagal disimpan.'),
+  };
+}
+
+export async function getOwnerNotificationLogs(
+  filters?: OwnerNotificationLogFilters,
+): Promise<OwnerNotificationLog[]> {
+  const { data } = await apiClient.get<ApiEnvelope<OwnerNotificationLog[]>>('/owner/notifications/logs', {
+    params: filters,
+  });
+
+  const rows = unwrapData(data, 'Riwayat notifikasi belum dapat dimuat.');
+
+  return Array.isArray(rows) ? rows : [];
+}
+
+export async function retryOwnerNotificationLog(
+  logId: number,
+): Promise<{ message: string; data: OwnerNotificationLog }> {
+  const { data } = await apiClient.post<ApiEnvelope<OwnerNotificationLog>>(`/owner/notifications/logs/${logId}/retry`);
+
+  return {
+    message: data.message || 'Notifikasi berhasil dikirim ulang.',
+    data: unwrapData(data, 'Gagal mengirim ulang notifikasi.'),
+  };
+}
+
+export async function runOwnerLeaseReminders(): Promise<{ message: string; output: string }> {
+  const { data } = await apiClient.post<ApiEnvelope<{ exit_code: number; output: string }>>('/owner/notifications/reminders/run');
+
+  return {
+    message: data.message || 'Pengingat jatuh tempo selesai dijalankan.',
+    output: data.data?.output || data.message || '',
+  };
 }
