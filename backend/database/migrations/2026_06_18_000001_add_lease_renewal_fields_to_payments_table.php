@@ -51,6 +51,12 @@ return new class extends Migration
             ->whereNull('payment_category')
             ->update(['payment_category' => 'initial_rent']);
 
+        if (! $this->hasIndex('payments', 'payments_rental_application_id_index')) {
+            Schema::table('payments', function (Blueprint $table): void {
+                $table->index('rental_application_id', 'payments_rental_application_id_index');
+            });
+        }
+
         if ($this->hasIndex('payments', 'payments_rental_application_id_unique')) {
             Schema::table('payments', function (Blueprint $table): void {
                 $table->dropUnique('payments_rental_application_id_unique');
@@ -58,10 +64,6 @@ return new class extends Migration
         }
 
         Schema::table('payments', function (Blueprint $table): void {
-            if (! $this->hasIndexOnColumns('payments', ['rental_application_id'])) {
-                $table->index('rental_application_id', 'payments_rental_application_id_index');
-            }
-
             if (! $this->hasIndexOnColumns('payments', ['payment_category', 'transaction_status'])) {
                 $table->index(['payment_category', 'transaction_status'], 'payments_category_status_index');
             }
