@@ -333,10 +333,10 @@ function ProfileIdentityCard({
   onPhotoChange: (file: File) => void;
   onResendVerification: () => void;
 }) {
-  const { t } = useLanguage();
-  const defaultPhotoUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName || 'Penyewa')}&background=006e2f&color=ffffff&size=256&bold=true`;
+  const { locale, t } = useLanguage();
+  const defaultPhotoUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName || t('common.tenant'))}&background=006e2f&color=ffffff&size=256&bold=true`;
   const joinedAt = createdAt
-    ? new Intl.DateTimeFormat('id-ID', { month: 'short', year: 'numeric' }).format(new Date(createdAt))
+    ? new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'id-ID', { month: 'short', year: 'numeric' }).format(new Date(createdAt))
     : '-';
 
   return (
@@ -368,7 +368,7 @@ function ProfileIdentityCard({
         <div style={{ display: 'inline-block', position: 'relative', marginBottom: '1rem' }}>
           <img
             src={photoUrl || defaultPhotoUrl}
-            alt="Foto profil"
+            alt={t('tenant.profile.profilePhoto')}
             style={{
               width: '8rem',
               height: '8rem',
@@ -413,10 +413,10 @@ function ProfileIdentityCard({
         </div>
 
         <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: C.onBackground, marginBottom: '0.25rem' }}>
-          {fullName || 'Penyewa'}
+          {fullName || t('common.tenant')}
         </h2>
         <p style={{ color: C.onSurfaceVariant, fontSize: '0.875rem', fontWeight: 500, marginBottom: '1rem' }}>
-          {email || 'Penyewa'}
+          {email || t('common.tenant')}
         </p>
 
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.75rem' }}>
@@ -500,8 +500,8 @@ function ProfileIdentityCard({
         }}
       >
         {[
-          { label: 'ID Pengguna', value: userId ? `#KSH-${userId}` : '-' },
-          { label: 'Bergabung Sejak', value: joinedAt },
+          { label: t('tenant.profile.userId'), value: userId ? `#KSH-${userId}` : '-' },
+          { label: t('tenant.profile.joinedSince'), value: joinedAt },
         ].map((row) => (
           <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
             <span style={{ color: C.onSurfaceVariant }}>{row.label}</span>
@@ -532,6 +532,8 @@ function SecurityCard({
   onChange: (field: keyof ChangePasswordPayload, value: string) => void;
   onSubmit: () => void;
 }) {
+  const { t } = useLanguage();
+
   return (
     <div
       className="surface-shift-shadow"
@@ -555,7 +557,7 @@ function SecurityCard({
         <span className="material-symbols-outlined" style={{ color: C.primary }}>
           security
         </span>
-        Keamanan Akun
+        {t('tenant.profile.accountSecurity')}
       </h3>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -583,7 +585,7 @@ function SecurityCard({
               lock
             </span>
             <span style={{ fontSize: '0.875rem', fontWeight: 500, color: C.onSurfaceVariant }}>
-              Ganti Kata Sandi
+              {t('tenant.profile.changePassword')}
             </span>
           </div>
           <span className="material-symbols-outlined" style={{ color: '#cbd5e1' }}>
@@ -633,7 +635,7 @@ function SecurityCard({
             )}
 
             <FormField
-              label="Password Saat Ini"
+              label={t('tenant.profile.currentPassword')}
               type="password"
               value={form.current_password}
               icon="lock"
@@ -641,7 +643,7 @@ function SecurityCard({
               onChange={(value) => onChange('current_password', value)}
             />
             <FormField
-              label="Password Baru"
+              label={t('tenant.profile.newPassword')}
               type="password"
               value={form.new_password}
               icon="key"
@@ -649,7 +651,7 @@ function SecurityCard({
               onChange={(value) => onChange('new_password', value)}
             />
             <FormField
-              label="Konfirmasi Password Baru"
+              label={t('tenant.profile.confirmNewPassword')}
               type="password"
               value={form.new_password_confirmation}
               icon="verified_user"
@@ -672,7 +674,7 @@ function SecurityCard({
                 boxShadow: '0 10px 15px -3px rgba(0,110,47,0.2)',
               }}
             >
-              {isSubmitting ? 'Menyimpan...' : 'Simpan Password'}
+              {isSubmitting ? t('tenant.profile.savingPassword') : t('tenant.profile.savePassword')}
             </button>
           </form>
         )}
@@ -680,6 +682,15 @@ function SecurityCard({
     </div>
   );
 }
+
+type ProfileFormState = {
+  full_name: string;
+  email: string;
+  gender: 'male' | 'female' | '';
+  whatsapp: string;
+  pekerjaan: string;
+  address: string;
+};
 
 function PersonalInfoForm({
   form,
@@ -693,13 +704,13 @@ function PersonalInfoForm({
   onSubmit,
   onReset,
 }: {
-  form: ProfilePayload & { email: string };
+  form: ProfileFormState;
   isEditing: boolean;
   isFetching: boolean;
   isSaving: boolean;
   error: string;
   success: string;
-  onChange: (field: keyof ProfilePayload, value: string) => void;
+  onChange: (field: keyof ProfileFormState, value: string) => void;
   onEdit: () => void;
   onSubmit: () => void;
   onReset: () => void;
@@ -756,7 +767,7 @@ function PersonalInfoForm({
           </div>
           <div>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: C.onBackground, margin: 0 }}>
-              Informasi Pribadi
+              {t('tenant.profile.personalInfo')}
             </h3>
             <p style={{ fontSize: '0.875rem', color: C.onSurfaceVariant, margin: '0.25rem 0 0' }}>
               {isEditing ? t('tenant.profile.editModeSubtitle') : t('tenant.profile.viewModeSubtitle')}
@@ -819,15 +830,35 @@ function PersonalInfoForm({
         }}
       >
         <FormField
-          label="Nama Lengkap"
+          label={t('tenant.profile.fullName')}
           type="text"
           value={form.full_name}
           disabled={isDisabled}
           onChange={(value) => onChange('full_name', value)}
         />
-        <FormField label="Email" type="email" value={form.email} icon="mail" disabled />
         <FormField
-          label="Nomor WhatsApp"
+          label={t('tenant.profile.email')}
+          type="email"
+          value={form.email}
+          icon="mail"
+          disabled={isDisabled}
+          helperText={isEditing ? t('tenant.profile.emailChangeNotice') : undefined}
+          onChange={(value) => onChange('email', value)}
+        />
+        <FormFieldSelect
+          label={t('tenant.profile.gender')}
+          value={form.gender}
+          icon="wc"
+          disabled={isDisabled}
+          placeholder={t('tenant.profile.genderPlaceholder')}
+          options={[
+            { value: 'male', label: t('tenant.profile.genderMale') },
+            { value: 'female', label: t('tenant.profile.genderFemale') },
+          ]}
+          onChange={(value) => onChange('gender', value)}
+        />
+        <FormField
+          label={t('tenant.profile.whatsapp')}
           type="text"
           value={form.whatsapp}
           icon="call"
@@ -835,14 +866,14 @@ function PersonalInfoForm({
           onChange={(value) => onChange('whatsapp', value)}
         />
         <FormField
-          label="Pekerjaan"
+          label={t('tenant.profile.occupation')}
           type="text"
           value={form.pekerjaan}
           disabled={isDisabled}
           onChange={(value) => onChange('pekerjaan', value)}
         />
         <FormFieldTextarea
-          label="Alamat Asal"
+          label={t('tenant.profile.address')}
           value={form.address}
           icon="location_on"
           disabled={isDisabled}
@@ -868,8 +899,7 @@ function PersonalInfoForm({
           info
         </span>
         <p style={{ fontSize: '0.75rem', color: C.onSecondaryContainer, lineHeight: 1.6 }}>
-          Informasi di atas digunakan untuk keperluan verifikasi identitas dan kontrak sewa menyewa di
-          KosHandayani. Pastikan data yang Anda masukkan adalah benar dan masih berlaku.
+          {t('tenant.profile.dataNotice')}
         </p>
       </div>
 
@@ -918,7 +948,7 @@ function PersonalInfoForm({
               <span className="material-symbols-outlined" style={{ fontSize: '1rem', verticalAlign: '-2px', marginRight: '0.35rem' }}>
                 close
               </span>
-              Batal
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -949,7 +979,7 @@ function PersonalInfoForm({
               <span className="material-symbols-outlined" style={{ fontSize: '1rem', verticalAlign: '-2px', marginRight: '0.35rem' }}>
                 save
               </span>
-              {isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}
+              {isSaving ? t('common.saving') : t('common.saveChanges')}
             </button>
           </div>
         ) : (
@@ -973,7 +1003,7 @@ function PersonalInfoForm({
             <span className="material-symbols-outlined" style={{ fontSize: '1rem', verticalAlign: '-2px', marginRight: '0.35rem' }}>
               edit
             </span>
-            Edit Profil
+            {t('tenant.profile.editProfile')}
           </button>
         )}
       </div>
@@ -987,10 +1017,11 @@ interface FormFieldProps {
   value: string;
   icon?: string;
   disabled?: boolean;
+  helperText?: string;
   onChange?: (value: string) => void;
 }
 
-function FormField({ label, type, value, icon, disabled = false, onChange }: FormFieldProps) {
+function FormField({ label, type, value, icon, disabled = false, helperText, onChange }: FormFieldProps) {
   const inputStyle: React.CSSProperties = {
     width: '100%',
     padding: icon ? '0.75rem 1rem 0.75rem 2.75rem' : '0.75rem 1rem',
@@ -1044,6 +1075,97 @@ function FormField({ label, type, value, icon, disabled = false, onChange }: For
             (e.target as HTMLInputElement).style.borderColor = disabled ? '#e2e8f0' : 'rgba(0,110,47,0.35)';
           }}
         />
+      </div>
+      {helperText && (
+        <p style={{ margin: 0, fontSize: '0.75rem', color: C.onSurfaceVariant, lineHeight: 1.45 }}>
+          {helperText}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface FormFieldSelectProps {
+  label: string;
+  value: string;
+  icon?: string;
+  disabled?: boolean;
+  placeholder: string;
+  options: Array<{ value: string; label: string }>;
+  onChange?: (value: string) => void;
+}
+
+function FormFieldSelect({
+  label,
+  value,
+  icon,
+  disabled = false,
+  placeholder,
+  options,
+  onChange,
+}: FormFieldSelectProps) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      <label style={{ fontSize: '0.875rem', fontWeight: 700, color: C.onSurfaceVariant }}>{label}</label>
+      <div style={{ position: 'relative' }}>
+        {icon && (
+          <span
+            className="material-symbols-outlined"
+            style={{
+              position: 'absolute',
+              left: '0.75rem',
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: '#94a3b8',
+              fontSize: '1.25rem',
+              pointerEvents: 'none',
+            }}
+          >
+            {icon}
+          </span>
+        )}
+        <select
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange?.(event.target.value)}
+          style={{
+            width: '100%',
+            padding: icon ? '0.75rem 2.25rem 0.75rem 2.75rem' : '0.75rem 2.25rem 0.75rem 1rem',
+            borderRadius: '0.75rem',
+            background: disabled ? '#f8fafc' : C.surfaceContainerLowest,
+            border: disabled ? '1px solid #e2e8f0' : '1px solid rgba(0,110,47,0.35)',
+            color: !value ? '#94a3b8' : disabled ? '#64748b' : C.onBackground,
+            fontWeight: 500,
+            fontFamily: 'var(--font-manrope), Manrope, sans-serif',
+            fontSize: '0.875rem',
+            outline: 'none',
+            boxSizing: 'border-box',
+            cursor: disabled ? 'not-allowed' : 'pointer',
+            appearance: 'none',
+            transition: 'background 0.15s, box-shadow 0.15s, border-color 0.15s',
+          }}
+        >
+          <option value="">{placeholder}</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <span
+          className="material-symbols-outlined"
+          style={{
+            position: 'absolute',
+            right: '0.75rem',
+            top: '50%',
+            transform: 'translateY(-50%)',
+            color: '#94a3b8',
+            fontSize: '1.25rem',
+            pointerEvents: 'none',
+          }}
+        >
+          expand_more
+        </span>
       </div>
     </div>
   );
@@ -1115,81 +1237,16 @@ function FormFieldTextarea({ label, value, icon, disabled = false, onChange }: F
   );
 }
 
-function SecondaryCard({
-  icon,
-  title,
-  subtitle,
-  actionLabel,
-}: {
-  icon: string;
-  title: string;
-  subtitle: string;
-  actionLabel: string;
-}) {
-  return (
-    <div
-      className="surface-shift-shadow"
-      style={{
-        background: C.surfaceContainerLowest,
-        padding: '1.5rem',
-        borderRadius: '0.75rem',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flex: 1,
-        minWidth: '260px',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <div
-          style={{
-            width: '3rem',
-            height: '3rem',
-            borderRadius: '9999px',
-            background: C.surfaceContainerLow,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <span className="material-symbols-outlined" style={{ color: '#94a3b8' }}>
-            {icon}
-          </span>
-        </div>
-        <div>
-          <h4 style={{ fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontWeight: 700, color: C.onBackground, fontSize: '1rem' }}>
-            {title}
-          </h4>
-          <p style={{ fontSize: '0.75rem', color: C.onSurfaceVariant }}>{subtitle}</p>
-        </div>
-      </div>
-      <span
-        aria-disabled="true"
-        style={{
-          padding: '0.5rem 1rem',
-          borderRadius: '0.5rem',
-          background: C.surfaceContainerLow,
-          color: C.onSurfaceVariant,
-          fontWeight: 700,
-          fontSize: '0.75rem',
-          opacity: 0.72,
-        }}
-      >
-        {actionLabel}
-      </span>
-    </div>
-  );
-}
-
 // ── Main Page ───────────────────────────────────────────────────────────────
 
 export default function Page() {
   useGlobalStyles();
   const { user, refreshUser, logout, isLoading: authLoading } = useAuth();
   const { t } = useLanguage();
-  const [form, setForm] = useState<ProfilePayload & { email: string }>({
+  const [form, setForm] = useState<ProfileFormState>({
     full_name: '',
     email: '',
+    gender: '',
     whatsapp: '',
     pekerjaan: '',
     address: '',
@@ -1223,6 +1280,7 @@ export default function Page() {
       setForm({
         full_name: profile.full_name || '',
         email: profile.email || '',
+        gender: profile.gender === 'male' || profile.gender === 'female' ? profile.gender : '',
         whatsapp: profile.whatsapp || '',
         pekerjaan: profile.pekerjaan || '',
         address: profile.address || '',
@@ -1280,6 +1338,8 @@ export default function Page() {
       setIsSaving(true);
       const profile = await updateProfile({
         full_name: form.full_name,
+        email: form.email,
+        gender: form.gender,
         whatsapp: form.whatsapp,
         pekerjaan: form.pekerjaan,
         address: form.address,
@@ -1288,6 +1348,7 @@ export default function Page() {
       setForm({
         full_name: profile.full_name || '',
         email: profile.email || '',
+        gender: profile.gender === 'male' || profile.gender === 'female' ? profile.gender : '',
         whatsapp: profile.whatsapp || '',
         pekerjaan: profile.pekerjaan || '',
         address: profile.address || '',
@@ -1296,7 +1357,11 @@ export default function Page() {
       setPhotoPreviewUrl(profile.profile_photo_url || '');
       setIsEmailVerified(Boolean(profile.email_verified));
       setIsEditing(false);
-      setSuccess(t('tenant.profile.updateSuccess'));
+      setSuccess(
+        profile._emailChanged
+          ? t('tenant.profile.emailChangedSuccess')
+          : t('tenant.profile.updateSuccess'),
+      );
       await refreshUser();
     } catch (profileError) {
       setError(getAuthErrorMessage(profileError, t('messages.saveProfileFailed')));
@@ -1458,29 +1523,6 @@ export default function Page() {
               }}
             />
           </div>
-        </div>
-
-        {/* Secondary bento cards */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: '1.5rem',
-            marginTop: '1.5rem',
-          }}
-        >
-          <SecondaryCard
-            icon="notifications"
-            title={t('tenant.profile.notifications')}
-            subtitle={t('tenant.profile.notificationsSubtitle')}
-            actionLabel={t('tenant.profile.configure')}
-          />
-          <SecondaryCard
-            icon="credit_card"
-            title={t('tenant.profile.paymentMethods')}
-            subtitle={t('tenant.profile.paymentMethodsSubtitle')}
-            actionLabel={t('tenant.profile.manage')}
-          />
         </div>
       </main>
 

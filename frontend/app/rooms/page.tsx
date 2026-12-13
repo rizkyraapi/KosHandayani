@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import RoomCard from '../../components/RoomCard';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { getBranches, getRooms } from '../../lib/api';
 import type { ApiBranch, ApiRoom } from '../../lib/api';
 
@@ -25,9 +26,6 @@ const fallbackRoomImages = [
   'https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=600',
   'https://images.pexels.com/photos/164595/pexels-photo-164595.jpeg?auto=compress&cs=tinysrgb&w=600',
 ];
-
-const informasiLinks = ['Tentang Kami', 'Pusat Bantuan'];
-const legalitasLinks = ['Syarat & Ketentuan', 'Kebijakan Privasi'];
 
 type ListingRoom = {
   id: number;
@@ -41,6 +39,12 @@ type ListingRoom = {
   price: string;
   priceValue: number;
 };
+
+function getAvailabilityRank(status: ApiRoom['room_status']) {
+  if (status === 'available') return 0;
+  if (status === 'maintenance') return 1;
+  return 2;
+}
 
 function formatRupiah(price: number) {
   return new Intl.NumberFormat('id-ID', {
@@ -79,11 +83,11 @@ function getRoomAmenities(room: ApiRoom): Amenity[] {
   ];
 }
 
-function mapRoomToListing(room: ApiRoom, index: number): ListingRoom {
+function mapRoomToListing(room: ApiRoom, index: number, branchFallback: string): ListingRoom {
   return {
     id: room.id,
     image: room.thumbnail || fallbackRoomImages[index % fallbackRoomImages.length],
-    branch: room.branch?.branch_name || 'Cabang belum diatur',
+    branch: room.branch?.branch_name || branchFallback,
     branchId: room.branch_id,
     name: room.room_name || room.name,
     amenities: getRoomAmenities(room),
@@ -160,6 +164,7 @@ function StyledSelect({
 }
 
 export default function Page() {
+  const { locale, t } = useLanguage();
   const [apiRooms, setApiRooms] = useState<ApiRoom[]>([]);
   const [branches, setBranches] = useState<ApiBranch[]>([]);
   const [isLoadingRooms, setIsLoadingRooms] = useState(true);
@@ -189,7 +194,7 @@ export default function Page() {
         }
       } catch (error) {
         if (isMounted) {
-          setRoomsError(error instanceof Error ? error.message : 'Gagal fetch data kamar');
+          setRoomsError(error instanceof Error ? error.message : t('rooms.errorTitle'));
         }
       } finally {
         if (isMounted) {
@@ -203,18 +208,22 @@ export default function Page() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [t]);
 
-  const allRooms = useMemo(() => apiRooms.map(mapRoomToListing), [apiRooms]);
+  const branchFallback = t('room.branchUnset');
+  const allRooms = useMemo(
+    () => apiRooms.map((room, index) => mapRoomToListing(room, index, branchFallback)),
+    [apiRooms, branchFallback],
+  );
   const branchOptions = useMemo(
     () => [
-      { value: 'semua-cabang', label: 'Semua Cabang' },
+      { value: 'semua-cabang', label: t('rooms.allBranches') },
       ...branches.map((branchItem) => ({
         value: String(branchItem.id),
         label: branchItem.branch_name,
       })),
     ],
-    [branches],
+    [branches, t],
   );
   const filteredRooms = useMemo(() => {
     const min = priceMin ? Number(priceMin) : null;
@@ -230,6 +239,11 @@ export default function Page() {
     });
 
     return [...filtered].sort((a, b) => {
+      const availabilityDiff = getAvailabilityRank(a.roomStatus) - getAvailabilityRank(b.roomStatus);
+      if (availabilityDiff !== 0) {
+        return availabilityDiff;
+      }
+
       if (sortBy === 'harga-termahal') {
         return b.priceValue - a.priceValue;
       }
@@ -245,6 +259,8 @@ export default function Page() {
   const currentPage = Math.min(activePage, totalPages);
   const visibleRooms = filteredRooms.slice((currentPage - 1) * roomsPerPage, currentPage * roomsPerPage);
   const visiblePages = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const infoLinks = [t('common.aboutUs'), t('common.help')];
+  const legalLinks = [t('common.terms'), t('common.privacy')];
 
   return (
     <div
@@ -262,12 +278,10 @@ export default function Page() {
             className="font-extrabold text-[#111c2d] text-4xl md:text-5xl tracking-[-1.2px] leading-tight"
             style={{ fontFamily: 'var(--font-manrope), Manrope, sans-serif' }}
           >
-            Semua Kamar
+            {t('rooms.title')}
           </h1>
           <p className="text-[#3d4a3d] text-base md:text-lg leading-7 max-w-2xl">
-            Temukan kamar terbaik sesuai kebutuhanmu. Hunian nyaman dengan fasilitas
-            <br className="hidden sm:block" />
-            premium untuk pengalaman tinggal yang lebih baik.
+            {t('rooms.subtitle')}
           </p>
         </div>
 
@@ -277,7 +291,9 @@ export default function Page() {
           <aside className="lg:col-span-3 w-full flex flex-col items-start gap-8 p-6 bg-white rounded-xl shadow-[0px_1px_2px_rgba(0,0,0,0.05)] self-start">
             {/* Branch filter */}
             <div className="flex flex-col items-start gap-3 w-full">
-              <span className="text-[#3d4a3d] text-sm tracking-[0.7px] leading-5">CABANG</span>
+              <span className="text-[#3d4a3d] text-sm tracking-[0.7px] leading-5 uppercase">
+                {t('rooms.filterBranch')}
+              </span>
               <StyledSelect
                 className="w-full h-12"
                 value={branch}
@@ -287,43 +303,49 @@ export default function Page() {
             </div>
 
             <div className="flex flex-col items-start gap-3 w-full">
-              <span className="text-[#3d4a3d] text-sm tracking-[0.7px] leading-5">GENDER</span>
+              <span className="text-[#3d4a3d] text-sm tracking-[0.7px] leading-5 uppercase">
+                {t('rooms.filterType')}
+              </span>
               <StyledSelect
                 className="w-full h-12"
                 value={activeGenderType}
                 onChange={(value) => { setActiveGenderType(value); setActivePage(1); }}
                 options={[
-                  { value: 'semua', label: 'Semua Gender' },
-                  { value: 'male', label: 'Male' },
-                  { value: 'female', label: 'Female' },
-                  { value: 'mixed', label: 'Mixed' },
+                  { value: 'semua', label: t('rooms.allTypes') },
+                  { value: 'male', label: t('room.genderMale') },
+                  { value: 'female', label: t('room.genderFemale') },
+                  { value: 'mixed', label: t('room.genderMixed') },
                 ]}
               />
             </div>
 
             <div className="flex flex-col items-start gap-3 w-full">
-              <span className="text-[#3d4a3d] text-sm tracking-[0.7px] leading-5">STATUS</span>
+              <span className="text-[#3d4a3d] text-sm tracking-[0.7px] leading-5 uppercase">
+                {t('rooms.filterStatus')}
+              </span>
               <StyledSelect
                 className="w-full h-12"
                 value={activeRoomStatus}
                 onChange={(value) => { setActiveRoomStatus(value); setActivePage(1); }}
                 options={[
-                  { value: 'semua', label: 'Semua Status' },
-                  { value: 'available', label: 'Available' },
-                  { value: 'occupied', label: 'Occupied' },
-                  { value: 'maintenance', label: 'Perawatan' },
+                  { value: 'semua', label: t('rooms.allStatuses') },
+                  { value: 'available', label: t('room.available') },
+                  { value: 'occupied', label: t('room.occupied') },
+                  { value: 'maintenance', label: t('room.maintenance') },
                 ]}
               />
             </div>
 
             <div className="flex flex-col items-start gap-3 w-full">
-              <span className="text-[#3d4a3d] text-sm tracking-[0.7px] leading-5">RENTANG HARGA</span>
+              <span className="text-[#3d4a3d] text-sm tracking-[0.7px] leading-5 uppercase">
+                {t('rooms.filterPrice')}
+              </span>
               <input
                 value={priceMin}
                 onChange={(event) => { setPriceMin(event.target.value); setActivePage(1); }}
                 type="number"
                 min={0}
-                placeholder="Harga minimum"
+                placeholder={locale === 'en' ? 'Minimum price' : 'Harga minimum'}
                 className="w-full h-12 bg-[#f0f3ff] border-0 rounded-lg px-3 text-[#111c2d] text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
               />
               <input
@@ -331,7 +353,7 @@ export default function Page() {
                 onChange={(event) => { setPriceMax(event.target.value); setActivePage(1); }}
                 type="number"
                 min={0}
-                placeholder="Harga maksimum"
+                placeholder={locale === 'en' ? 'Maximum price' : 'Harga maksimum'}
                 className="w-full h-12 bg-[#f0f3ff] border-0 rounded-lg px-3 text-[#111c2d] text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
               />
             </div>
@@ -346,7 +368,7 @@ export default function Page() {
                   background: 'linear-gradient(178deg, rgba(0,110,47,1) 0%, rgba(34,197,94,1) 100%)',
                 }}
               >
-                Terapkan Filter
+                {locale === 'en' ? 'Apply Filters' : 'Terapkan Filter'}
               </button>
               <button
                 onClick={() => {
@@ -359,7 +381,7 @@ export default function Page() {
                 }}
                 className="w-full py-2 rounded-lg text-[#006e2f] text-sm text-center leading-5 font-normal bg-transparent border-0 cursor-pointer hover:bg-green-50 transition-colors"
               >
-                Reset Filter
+                {t('rooms.resetFilter')}
               </button>
             </div>
           </aside>
@@ -368,23 +390,26 @@ export default function Page() {
           <div className="lg:col-span-9 flex flex-col items-start gap-8 w-full">
             {/* Sort bar */}
             <div className="flex items-center justify-between w-full flex-wrap gap-3">
-              <span className="text-base leading-6">
-                <span className="font-medium text-[#3d4a3d]">Menampilkan </span>
-                <span className="text-[#111c2d]">{filteredRooms.length}</span>
-                <span className="font-medium text-[#3d4a3d]"> Kamar Pilihan</span>
-              </span>
+              <div>
+                <span className="text-base leading-6 font-semibold text-[#111c2d]">
+                  {t('rooms.showingRooms', { count: filteredRooms.length })}
+                </span>
+                <p className="text-xs text-[#3d4a3d] mt-1">
+                  {t('rooms.availableFirstNote')}
+                </p>
+              </div>
               <div className="flex items-center gap-3">
                 <span className="font-medium text-[#3d4a3d] text-sm leading-5 whitespace-nowrap">
-                  Urutkan:
+                  {t('rooms.sortLabel')}:
                 </span>
                 <StyledSelect
-                  className="w-36 h-9"
+                  className="w-40 h-9"
                   value={sortBy}
                   onChange={(value) => { setSortBy(value); setActivePage(1); }}
                   options={[
-                    { value: 'harga-termurah', label: 'Harga termurah' },
-                    { value: 'harga-termahal', label: 'Harga termahal' },
-                    { value: 'terbaru', label: 'Terbaru' },
+                    { value: 'harga-termurah', label: t('rooms.sortLowestPrice') },
+                    { value: 'harga-termahal', label: t('rooms.sortHighestPrice') },
+                    { value: 'terbaru', label: t('rooms.sortNewest') },
                   ]}
                 />
               </div>
@@ -394,15 +419,15 @@ export default function Page() {
             {isLoadingRooms ? (
               <ListingStateCard
                 icon={Loader2}
-                title="Memuat data kamar"
-                description="Mengambil daftar kamar terbaru dari seluruh cabang KosHandayani."
+                title={t('rooms.loadingTitle')}
+                description={t('rooms.loadingDesc')}
                 loading
               />
             ) : roomsError ? (
               <ListingStateCard
                 icon={AlertCircle}
-                title="Kamar belum dapat dimuat"
-                description={`${roomsError}. Silakan coba lagi atau hubungi pengelola jika masalah berlanjut.`}
+                title={t('rooms.errorTitle')}
+                description={t('home.errorRoomsDesc', { error: roomsError })}
                 tone="error"
               />
             ) : visibleRooms.length > 0 ? (
@@ -424,8 +449,8 @@ export default function Page() {
             ) : (
               <ListingStateCard
                 icon={SearchX}
-                title="Tidak ada kamar yang cocok"
-                description="Ubah filter harga, cabang, atau tipe penghuni untuk melihat pilihan lainnya."
+                title={t('rooms.emptyTitle')}
+                description={t('rooms.emptyDesc')}
               />
             )}
 
@@ -475,23 +500,13 @@ export default function Page() {
               KosHandayani
             </p>
             <p className="text-slate-500 text-sm leading-5 max-w-sm">
-              Solusi hunian modern dengan manajemen transparan dan
-              <br />
-              fasilitas lengkap untuk kenyamanan hidup Anda.
+              {t('home.heroSubtitle')}
             </p>
             <div className="flex items-center gap-4">
-              <span
-                aria-label="X belum tersedia"
-                role="status"
-                className="text-slate-400"
-              >
+              <span aria-hidden="true" className="text-slate-400">
                 <X size={18} />
               </span>
-              <span
-                aria-label="Email belum tersedia"
-                role="status"
-                className="text-slate-400"
-              >
+              <span aria-hidden="true" className="text-slate-400">
                 <Mail size={18} />
               </span>
             </div>
@@ -499,33 +514,25 @@ export default function Page() {
 
           {/* Links */}
           <div className="grid grid-cols-2 gap-8">
-            {/* INFORMASI */}
             <div className="flex flex-col items-start gap-4">
-              <span className="text-[#111c2d] text-sm tracking-[1.4px] leading-5">
-                INFORMASI
+              <span className="text-[#111c2d] text-sm tracking-[1.4px] leading-5 uppercase">
+                {locale === 'en' ? 'INFORMATION' : 'INFORMASI'}
               </span>
               <div className="flex flex-col gap-2">
-                {informasiLinks.map((link) => (
-                  <span
-                    key={link}
-                    className="text-slate-500 text-sm leading-5"
-                  >
+                {infoLinks.map((link) => (
+                  <span key={link} className="text-slate-500 text-sm leading-5">
                     {link}
                   </span>
                 ))}
               </div>
             </div>
-            {/* LEGALITAS */}
             <div className="flex flex-col items-start gap-4">
-              <span className="text-[#111c2d] text-sm tracking-[1.4px] leading-5">
-                LEGALITAS
+              <span className="text-[#111c2d] text-sm tracking-[1.4px] leading-5 uppercase">
+                {locale === 'en' ? 'LEGAL' : 'LEGALITAS'}
               </span>
               <div className="flex flex-col gap-2">
-                {legalitasLinks.map((link) => (
-                  <span
-                    key={link}
-                    className="text-slate-500 text-sm leading-5"
-                  >
+                {legalLinks.map((link) => (
+                  <span key={link} className="text-slate-500 text-sm leading-5">
                     {link}
                   </span>
                 ))}
@@ -537,11 +544,13 @@ export default function Page() {
         {/* Bottom bar */}
         <div className="max-w-7xl w-full mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-8 border-t border-slate-200">
           <p className="text-slate-500 text-sm leading-5">
-            © 2026 KosHandayani. Pengelolaan kos digital.
+            {t('common.footerCopyright')}
           </p>
           <div className="flex items-center gap-1">
             <Globe size={14} className="text-slate-400" />
-            <span className="text-slate-400 text-xs leading-4">Indonesia</span>
+            <span className="text-slate-400 text-xs leading-4">
+              {locale === 'en' ? 'English' : 'Indonesia'}
+            </span>
           </div>
         </div>
       </footer>

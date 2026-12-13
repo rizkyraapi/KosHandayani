@@ -286,7 +286,13 @@ export default function RoomCard({
                     letterSpacing: '0.04em',
                   }}
                 >
-                  {genderType}
+                  {genderType === 'male'
+                    ? t('room.genderMale')
+                    : genderType === 'female'
+                      ? t('room.genderFemale')
+                      : genderType === 'mixed'
+                        ? t('room.genderMixed')
+                        : genderType}
                 </span>
               )}
             </div>

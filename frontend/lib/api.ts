@@ -212,13 +212,18 @@ export async function deleteRoom(id: number | string): Promise<void> {
 
 export type ProfilePayload = {
   full_name: string;
+  email?: string;
   whatsapp: string;
+  gender?: 'male' | 'female' | '';
   pekerjaan: string;
   address: string;
   profile_photo?: File | null;
 };
 
 type ProfileResponse = {
+  message?: string;
+  email_changed?: boolean;
+  verification_email_sent?: boolean;
   data?: AuthUser;
   user?: AuthUser;
 };
@@ -239,11 +244,17 @@ export async function getProfile(): Promise<AuthUser> {
   return unwrapProfile(data);
 }
 
-export async function updateProfile(payload: ProfilePayload): Promise<AuthUser> {
+export async function updateProfile(payload: ProfilePayload): Promise<AuthUser & { _message?: string; _emailChanged?: boolean }> {
   const formData = new FormData();
   formData.append('_method', 'PUT');
   formData.append('full_name', payload.full_name);
+  if (typeof payload.email === 'string' && payload.email.trim() !== '') {
+    formData.append('email', payload.email.trim());
+  }
   formData.append('whatsapp', payload.whatsapp);
+  if (payload.gender) {
+    formData.append('gender', payload.gender);
+  }
   formData.append('pekerjaan', payload.pekerjaan);
   formData.append('address', payload.address);
 
@@ -252,8 +263,13 @@ export async function updateProfile(payload: ProfilePayload): Promise<AuthUser> 
   }
 
   const { data } = await apiClient.post<ProfileResponse>('/profile', formData);
+  const profile = unwrapProfile(data);
 
-  return unwrapProfile(data);
+  return {
+    ...profile,
+    _message: data.message,
+    _emailChanged: Boolean(data.email_changed),
+  };
 }
 
 export type ChangePasswordPayload = {

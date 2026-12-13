@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import RentalApplicationForm from '@/components/RentalApplicationForm';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { getRoomById, type ApiRoom } from '@/lib/api';
 
 const fallbackImageUrl = 'https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg?auto=compress&cs=tinysrgb&w=900';
@@ -21,11 +22,12 @@ export default function Page() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { user, isLoading: isAuthLoading } = useAuth();
+  const { t } = useLanguage();
   const [room, setRoom] = useState<ApiRoom | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const roleError = !isAuthLoading && user && user.role !== 'tenant'
-    ? 'Hanya penyewa yang dapat membuat pengajuan sewa.'
+    ? t('room.specialTenant')
     : '';
 
   useEffect(() => {
@@ -54,7 +56,7 @@ export default function Page() {
         const detail = await getRoomById(params.id);
 
         if (!detail.is_available || detail.room_status !== 'available') {
-          setError('Kamar Tidak Tersedia');
+          setError(t('room.applyUnavailableNotice'));
         }
 
         if (isMounted) {
@@ -62,7 +64,7 @@ export default function Page() {
         }
       } catch (loadError) {
         if (isMounted) {
-          setError(loadError instanceof Error ? loadError.message : 'Gagal memuat detail kamar.');
+          setError(loadError instanceof Error ? loadError.message : t('room.loadFailed'));
         }
       } finally {
         if (isMounted) {
@@ -76,37 +78,67 @@ export default function Page() {
     return () => {
       isMounted = false;
     };
-  }, [isAuthLoading, params.id, router, user]);
+  }, [isAuthLoading, params.id, router, t, user]);
 
   return (
     <div style={{ minHeight: '100vh', background: '#f9f9ff', color: '#111c2d', fontFamily: 'var(--font-manrope), Manrope, sans-serif' }}>
+      <style>{`
+        .apply-page-main {
+          max-width: 1120px;
+          margin: 0 auto;
+          padding: 40px 24px 72px;
+        }
+        .apply-page-grid {
+          display: grid;
+          grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.2fr);
+          gap: 28px;
+          align-items: start;
+        }
+        @media (max-width: 840px) {
+          .apply-page-main {
+            padding: 24px 16px 56px;
+          }
+          .apply-page-grid {
+            grid-template-columns: 1fr;
+            gap: 20px;
+          }
+        }
+      `}</style>
       <Navbar />
-      <main style={{ maxWidth: 1120, margin: '0 auto', padding: '48px 24px 72px' }}>
-        <h1 style={{ margin: '0 0 10px', fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: 'clamp(28px, 4vw, 38px)' }}>
-          Formulir Pengajuan Sewa
+      <main className="apply-page-main">
+        <h1 style={{ margin: '0 0 10px', fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: 'clamp(26px, 5vw, 38px)' }}>
+          {t('room.applyPageTitle')}
         </h1>
         <p style={{ margin: '0 0 28px', color: '#3d4a3d' }}>
-          Lengkapi data pengajuan dan dokumen pendukung untuk kamar pilihan Anda.
+          {t('room.applySubtitle')}
         </p>
 
         {isLoading || isAuthLoading ? (
-          <p style={{ color: '#3d4a3d', fontWeight: 700 }}>Memuat formulir...</p>
+          <p style={{ color: '#3d4a3d', fontWeight: 700 }}>{t('common.loading')}</p>
         ) : (roleError || error) && !room ? (
           <p style={{ color: '#93000a', background: '#ffdad6', padding: 16, borderRadius: 10, fontWeight: 700 }}>{roleError || error}</p>
         ) : room ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 0.8fr) minmax(0, 1.2fr)', gap: 28, alignItems: 'start' }}>
+          <div className="apply-page-grid">
             <aside style={{ background: '#fff', borderRadius: 12, padding: 18, boxShadow: '0 12px 36px rgba(17,28,45,0.05)' }}>
               <img
                 src={room.thumbnail || fallbackImageUrl}
                 alt={room.room_name}
                 style={{ width: '100%', height: 210, objectFit: 'cover', borderRadius: 10, marginBottom: 16 }}
               />
-              <h2 style={{ margin: 0, fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: 24 }}>{room.room_name}</h2>
-              <p style={{ margin: '8px 0 0', color: '#006e2f', fontWeight: 800 }}>{formatRupiah(room.price)} / bulan</p>
-              <p style={{ margin: '8px 0 0', color: '#3d4a3d' }}>{room.branch?.branch_name || 'Cabang belum diatur'}</p>
-              {error && <p style={{ margin: '16px 0 0', color: '#93000a', background: '#ffdad6', padding: 12, borderRadius: 8, fontWeight: 700 }}>{error}</p>}
+              <h2 style={{ margin: 0, fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: 22 }}>{room.room_name}</h2>
+              <p style={{ margin: '8px 0 0', color: '#006e2f', fontWeight: 800 }}>
+                {formatRupiah(room.price)} {t('room.perMonth')}
+              </p>
+              <p style={{ margin: '8px 0 0', color: '#3d4a3d' }}>
+                {room.branch?.branch_name || t('room.branchUnset')}
+              </p>
+              {error && (
+                <p style={{ margin: '16px 0 0', color: '#93000a', background: '#ffdad6', padding: 12, borderRadius: 8, fontWeight: 700 }}>
+                  {error}
+                </p>
+              )}
             </aside>
-            <section style={{ background: '#fff', borderRadius: 12, padding: 24, boxShadow: '0 12px 36px rgba(17,28,45,0.05)' }}>
+            <section style={{ background: '#fff', borderRadius: 12, padding: 20, boxShadow: '0 12px 36px rgba(17,28,45,0.05)' }}>
               <RentalApplicationForm room={room} onSuccess={() => router.push('/tenant/rental-applications?created=1')} />
             </section>
           </div>

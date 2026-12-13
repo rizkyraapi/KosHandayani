@@ -213,13 +213,13 @@ const NAV_ITEMS = [
   { icon: 'account_circle', labelKey: 'common.profile', href: '/tenant/profil', active: false },
 ];
 
-const HOUSE_RULES = [
-  'Maks. 2 orang per kamar',
-  'Tidak untuk pasutri',
-  'Tidak boleh membawa anak',
-  'Akses penghuni 24 jam',
-  'Tamu mengikuti jam malam',
-  'Khusus karyawan',
+const HOUSE_RULE_KEYS = [
+  'tenant.dashboard.rule1',
+  'tenant.dashboard.rule2',
+  'tenant.dashboard.rule3',
+  'tenant.dashboard.rule4',
+  'tenant.dashboard.rule5',
+  'tenant.dashboard.rule6',
 ];
 
 const ROOM_AMENITIES = ['ac_unit', 'wifi', 'shower'];
@@ -801,9 +801,9 @@ export default function Page() {
             <div className="flex items-start gap-3">
               <span className="material-symbols-outlined text-error">warning</span>
               <div>
-                <h3 className="font-bold text-on-error-container">Lengkapi profil untuk mengajukan sewa</h3>
+                <h3 className="font-bold text-on-error-container">{t('tenant.dashboard.completeProfileTitle')}</h3>
                 <p className="text-sm text-on-error-container mt-1">
-                  Nomor WhatsApp, pekerjaan, dan alamat asal wajib diisi sebelum mengirim pengajuan.
+                  {t('tenant.dashboard.completeProfileDescription')}
                 </p>
               </div>
             </div>
@@ -811,7 +811,7 @@ export default function Page() {
               href="/tenant/profil"
               className="bg-white text-error px-4 py-2 rounded-xl text-sm font-bold text-center border border-error-10"
             >
-              Lengkapi Profil
+              {t('tenant.dashboard.completeProfileCta')}
             </a>
           </div>
         )}
@@ -848,23 +848,23 @@ export default function Page() {
             <span className="material-symbols-outlined rounded-xl bg-white p-2 text-primary shadow-sm">gavel</span>
             <div>
               <h4 className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">
-                Peraturan Hunian
+                {t('tenant.dashboard.houseRulesTitle')}
               </h4>
               <p className="mt-1 text-sm font-medium leading-6 text-on-surface-variant">
-                Ringkasan aturan utama selama tinggal di KosHandayani.
+                {t('tenant.dashboard.houseRulesSubtitle')}
               </p>
             </div>
           </div>
           <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {HOUSE_RULES.map((rule, index) => (
+            {HOUSE_RULE_KEYS.map((ruleKey, index) => (
               <li
-                key={rule}
+                key={ruleKey}
                 className="flex items-start gap-3 rounded-xl border border-outline-variant-20 bg-white/70 px-3 py-3"
               >
                 <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary-container text-[11px] font-extrabold text-primary">
                   {index + 1}
                 </span>
-                <span className="text-sm font-semibold leading-6 text-on-surface">{rule}</span>
+                <span className="text-sm font-semibold leading-6 text-on-surface">{t(ruleKey)}</span>
               </li>
             ))}
           </ol>
@@ -1030,7 +1030,7 @@ export default function Page() {
               />
               <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent rounded-xl flex items-end p-4">
                 <Link href={activeRoom?.id ? `/room/${activeRoom.id}` : '/rooms'} className="text-white text-xs font-bold flex items-center gap-2 hover:gap-3 transition-all">
-                  Lihat Kamar
+                  {t('tenant.dashboard.viewRoom')}
                   <span className="material-symbols-outlined text-sm">arrow_forward</span>
                 </Link>
               </div>
@@ -1079,11 +1079,11 @@ export default function Page() {
 
         {/* Footer */}
         <footer className="mt-16 pb-8 flex flex-col items-center gap-4 text-slate-500 text-xs">
-          <p>© 2026 KosHandayani. Pengelolaan kos digital.</p>
+          <p>{t('common.footerCopyright')}</p>
           <div className="flex flex-wrap justify-center gap-6">
-            <span>Tentang Kami</span>
-            <span>Syarat &amp; Ketentuan</span>
-            <span>Kebijakan Privasi</span>
+            <span>{t('common.aboutUs')}</span>
+            <span>{t('common.terms')}</span>
+            <span>{t('common.privacy')}</span>
           </div>
         </footer>
       </main>

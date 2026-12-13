@@ -14,7 +14,12 @@ type Props = {
   onCancel?: () => void;
 };
 
-const durations = ['1 Bulan', '3 Bulan', '6 Bulan', '12 Bulan'];
+const durationOptions = [
+  { value: '1 Bulan', months: 1 },
+  { value: '3 Bulan', months: 3 },
+  { value: '6 Bulan', months: 6 },
+  { value: '12 Bulan', months: 12 },
+];
 
 function formatRupiah(price?: number) {
   return new Intl.NumberFormat('id-ID', {
@@ -35,7 +40,7 @@ function collectErrors(error: unknown): FieldErrors {
 export default function RentalApplicationForm({ room, onSuccess, onCancel }: Props) {
   const { t } = useLanguage();
   const [moveInDate, setMoveInDate] = useState('');
-  const [duration, setDuration] = useState(durations[0]);
+  const [duration, setDuration] = useState(durationOptions[0].value);
   const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [kkFile, setKkFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -57,8 +62,8 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
 
     if (!ktpFile || !kkFile) {
       setErrors({
-        ...(!ktpFile ? { ktp_file: ['Berkas KTP wajib diunggah.'] } : {}),
-        ...(!kkFile ? { kk_file: ['Berkas KK wajib diunggah.'] } : {}),
+        ...(!ktpFile ? { ktp_file: [t('room.applyKtpRequired')] } : {}),
+        ...(!kkFile ? { kk_file: [t('room.applyKkRequired')] } : {}),
       });
       return;
     }
@@ -78,7 +83,7 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
       onSuccess?.();
     } catch (submitError) {
       setErrors(collectErrors(submitError));
-      setMessage(getAuthErrorMessage(submitError, t('messages.applicationSubmitFailed')));
+      setMessage(getAuthErrorMessage(submitError, t('room.applyFailed')));
     } finally {
       setIsSubmitting(false);
     }
@@ -96,10 +101,14 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
   return (
     <form onSubmit={handleSubmit} style={{ display: 'grid', gap: 18 }}>
       <div style={{ border: '1px solid #e7eeff', borderRadius: 10, padding: 14, background: '#f9f9ff' }}>
-        <p style={{ margin: '0 0 4px', color: '#3d4a3d', fontSize: 13, fontWeight: 700 }}>Kamar yang diajukan</p>
-        <h3 style={{ margin: 0, color: '#111c2d', fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: 20 }}>{room.room_name}</h3>
+        <p style={{ margin: '0 0 4px', color: '#3d4a3d', fontSize: 13, fontWeight: 700 }}>
+          {t('room.applyRoomSummary')}
+        </p>
+        <h3 style={{ margin: 0, color: '#111c2d', fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: 20 }}>
+          {room.room_name}
+        </h3>
         <p style={{ margin: '6px 0 0', color: '#006e2f', fontWeight: 700 }}>
-          {room.branch?.branch_name || 'Cabang belum diatur'} - {formatRupiah(room.price)} / bulan
+          {room.branch?.branch_name || t('room.branchUnset')} - {formatRupiah(room.price)} {t('room.perMonth')}
         </p>
       </div>
 
@@ -110,7 +119,7 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
       )}
 
       <label style={{ display: 'grid', gap: 7, color: '#3d4a3d', fontWeight: 700, fontSize: 14 }}>
-        Tanggal Masuk
+        {t('room.applyMoveInLabel')}
         <input
           type="date"
           value={moveInDate}
@@ -122,22 +131,24 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
       </label>
 
       <label style={{ display: 'grid', gap: 7, color: '#3d4a3d', fontWeight: 700, fontSize: 14 }}>
-        Durasi Sewa
+        {t('room.applyDurationLabel')}
         <select
           value={duration}
           disabled={isSubmitting}
           onChange={(event) => setDuration(event.currentTarget.value)}
           style={inputStyle}
         >
-          {durations.map((item) => (
-            <option key={item} value={item}>{item}</option>
+          {durationOptions.map((item) => (
+            <option key={item.value} value={item.value}>
+              {t('tenant.renewal.months', { count: item.months })}
+            </option>
           ))}
         </select>
         {firstError('duration') && <span style={{ color: '#ba1a1a', fontSize: 12 }}>{firstError('duration')}</span>}
       </label>
 
       <div style={{ border: '1px solid #d8e3fb', borderRadius: 12, background: '#f0f3ff', padding: 16, display: 'grid', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <p style={{ margin: 0, color: '#111c2d', fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: 16, fontWeight: 800 }}>
             {t('tenant.detail.paymentSummary')}
           </p>
@@ -159,7 +170,7 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
       </div>
 
       <label style={{ display: 'grid', gap: 7, color: '#3d4a3d', fontWeight: 700, fontSize: 14 }}>
-        Unggah KTP
+        {t('room.applyKtpLabel')}
         <input
           type="file"
           accept="image/*,application/pdf"
@@ -167,11 +178,12 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
           onChange={(event) => setKtpFile(event.currentTarget.files?.[0] ?? null)}
           style={inputStyle}
         />
+        <span style={{ color: '#64748b', fontSize: 12, fontWeight: 500 }}>{t('room.applyFileHint')}</span>
         {firstError('ktp_file') && <span style={{ color: '#ba1a1a', fontSize: 12 }}>{firstError('ktp_file')}</span>}
       </label>
 
       <label style={{ display: 'grid', gap: 7, color: '#3d4a3d', fontWeight: 700, fontSize: 14 }}>
-        Unggah KK
+        {t('room.applyKkLabel')}
         <input
           type="file"
           accept="image/*,application/pdf"
@@ -179,6 +191,7 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
           onChange={(event) => setKkFile(event.currentTarget.files?.[0] ?? null)}
           style={inputStyle}
         />
+        <span style={{ color: '#64748b', fontSize: 12, fontWeight: 500 }}>{t('room.applyFileHint')}</span>
         {firstError('kk_file') && <span style={{ color: '#ba1a1a', fontSize: 12 }}>{firstError('kk_file')}</span>}
       </label>
 
@@ -193,7 +206,7 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
             disabled={isSubmitting}
             style={{ border: 'none', background: '#e7eeff', color: '#3d4a3d', borderRadius: 8, padding: '12px 18px', fontWeight: 700, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}
           >
-            Batal
+            {t('common.cancel')}
           </button>
         )}
         <button
@@ -201,7 +214,7 @@ export default function RentalApplicationForm({ room, onSuccess, onCancel }: Pro
           disabled={isSubmitting}
           style={{ border: 'none', background: 'linear-gradient(135deg, #006e2f, #22c55e)', color: '#fff', borderRadius: 8, padding: '12px 22px', fontWeight: 800, cursor: isSubmitting ? 'not-allowed' : 'pointer', opacity: isSubmitting ? 0.7 : 1 }}
         >
-          {isSubmitting ? 'Mengirim...' : 'Kirim Pengajuan'}
+          {isSubmitting ? t('room.applySubmitting') : t('room.applySubmit')}
         </button>
       </div>
     </form>

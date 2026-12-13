@@ -217,7 +217,7 @@ function buildTransactions(payments: Payment[], applications: RentalApplication[
       return {
         id: `APP-${application.id}`,
         period: formatPeriod(application.created_at),
-        periodDetail: `Pengajuan ${application.room?.room_name || 'sewa kamar'} - ${application.duration}`,
+        periodDetail: `${t('tenant.history.applicationPrefix')} ${application.room?.room_name || t('tenant.billing.roomRentFallback')} - ${application.duration}`,
         typeLabel: t('common.rentalApplication'),
         payDate: formatDate(application.created_at),
         amount: hasPaymentAmount ? formatRupiah(breakdown.grossAmount) : '-',
@@ -595,7 +595,7 @@ function ReceiptDownloadButton({
 }) {
   const { t } = useLanguage();
   const disabled = !transaction.paymentId || !transaction.canDownloadReceipt || isDownloading;
-  const unavailableText = 'Bukti pembayaran tersedia setelah pembayaran berhasil.';
+  const unavailableText = t('tenant.history.receiptUnavailable');
 
   return (
     <button
@@ -608,7 +608,7 @@ function ReceiptDownloadButton({
       style={{ color: disabled ? '#94a3b8' : '#006e2f' }}
     >
       <Icon name="download" style={{ fontSize: '18px' }} />
-      {isDownloading ? 'Mengunduh...' : t('tenant.history.download')}
+      {isDownloading ? t('tenant.history.downloading') : t('tenant.history.download')}
     </button>
   );
 }
@@ -637,7 +637,7 @@ function TransactionsTable({ transactions }: { transactions: Transaction[] }) {
       const { blob, filename } = await downloadPaymentReceipt(transaction.paymentId);
       saveBlobAsFile(blob, filename);
     } catch {
-      window.alert('Bukti pembayaran belum dapat diunduh. Silakan coba lagi.');
+      window.alert(t('tenant.history.downloadFailed'));
     } finally {
       setDownloadingPaymentId(null);
     }
@@ -779,8 +779,7 @@ function TransactionsTable({ transactions }: { transactions: Transaction[] }) {
         style={{ background: 'rgba(240,243,255,0.2)', borderTop: '1px solid #f8fafc' }}
       >
         <p className="text-xs" style={{ color: '#3d4a3d' }}>
-          Menampilkan <span className="font-bold" style={{ color: '#111c2d' }}>{paginated.length}</span> dari{' '}
-          <span className="font-bold" style={{ color: '#111c2d' }}>{total}</span> pembayaran
+          {t('tenant.history.showingCount', { shown: paginated.length, total })}
         </p>
         <div className="flex gap-1">
           <button
@@ -828,6 +827,8 @@ function TransactionsTable({ transactions }: { transactions: Transaction[] }) {
 }
 
 function HelpBanner() {
+  const { t } = useLanguage();
+
   return (
     <div
       className="mt-12 p-6 sm:p-8 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6"
@@ -845,9 +846,9 @@ function HelpBanner() {
           />
         </div>
         <div>
-          <h4 className="font-headline font-bold" style={{ color: '#111c2d' }}>Butuh Bantuan?</h4>
+          <h4 className="font-headline font-bold" style={{ color: '#111c2d' }}>{t('tenant.history.helpTitle')}</h4>
           <p className="text-sm" style={{ color: '#3d4a3d' }}>
-            Jika terdapat kendala pada riwayat pembayaran Anda, tim kami siap membantu.
+            {t('tenant.history.helpDescription')}
           </p>
         </div>
       </div>
@@ -855,13 +856,15 @@ function HelpBanner() {
         className="font-bold py-4 px-8 rounded-xl text-white shrink-0 text-sm inline-block"
         style={{ background: '#006e2f', opacity: 0.72 }}
       >
-        Hubungi Pengelola
+        {t('tenant.history.contactOwner')}
       </span>
     </div>
   );
 }
 
 function Footer() {
+  const { t } = useLanguage();
+
   return (
     <footer
       className="w-full py-8 mt-12"
@@ -869,10 +872,10 @@ function Footer() {
     >
       <div className="flex flex-col md:flex-row justify-between items-center px-4 sm:px-8 lg:px-12 gap-4">
         <p className="text-xs" style={{ color: '#94a3b8', fontFamily: 'var(--font-manrope), Manrope, sans-serif' }}>
-          © 2026 KosHandayani. Pengelolaan kos digital.
+          {t('common.footerCopyright')}
         </p>
         <div className="flex gap-6">
-          {['Syarat & Ketentuan', 'Kebijakan Privasi', 'Hubungi Kami'].map((label) => (
+          {[t('common.terms'), t('common.privacy'), t('common.contactUs')].map((label) => (
             <span
               key={label}
               className="text-xs"

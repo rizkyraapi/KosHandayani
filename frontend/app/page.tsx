@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CSSProperties, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Navbar from '../components/Navbar';
 import RoomCard from '../components/RoomCard';
+import { useLanguage } from '../contexts/LanguageContext';
 import { getBranches, getRooms } from '../lib/api';
 import type { ApiBranch, ApiRoom } from '../lib/api';
 
@@ -49,11 +50,17 @@ function formatRupiah(price: number) {
   }).format(price);
 }
 
-function mapRoomToCard(room: ApiRoom, index: number): HomepageRoom {
+function getAvailabilityRank(status: ApiRoom['room_status']) {
+  if (status === 'available') return 0;
+  if (status === 'maintenance') return 1;
+  return 2;
+}
+
+function mapRoomToCard(room: ApiRoom, index: number, branchFallback: string): HomepageRoom {
   return {
     id: room.id,
     name: room.room_name || room.name,
-    location: room.branch?.branch_name || 'Cabang belum diatur',
+    location: room.branch?.branch_name || branchFallback,
     price: formatRupiah(room.price),
     imageUrl: room.thumbnail || fallbackRoomImages[index % fallbackRoomImages.length],
     genderType: room.gender_type,
@@ -61,7 +68,12 @@ function mapRoomToCard(room: ApiRoom, index: number): HomepageRoom {
   };
 }
 
-function mapBranchToCard(branch: ApiBranch, rooms: ApiRoom[], index: number): HomepageBranch {
+function mapBranchToCard(
+  branch: ApiBranch,
+  rooms: ApiRoom[],
+  index: number,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): HomepageBranch {
   const branchRooms = rooms.filter((room) => Number(room.branch_id) === Number(branch.id));
   const availableCount = branchRooms.filter((room) => room.room_status === 'available').length;
   const roomWithImage = branchRooms.find((room) => room.thumbnail || room.image_url);
@@ -77,14 +89,14 @@ function mapBranchToCard(branch: ApiBranch, rooms: ApiRoom[], index: number): Ho
   return {
     id: branch.id,
     name: branch.branch_name,
-    area: branch.city || 'Area belum diatur',
+    area: branch.city || t('home.branchAreaUnset'),
     image: branch.cover_image_url || roomWithImage?.thumbnail || roomWithImage?.image_url || fallbackRoomImages[index % fallbackRoomImages.length],
     mapsUrl: branch.maps_url || null,
-    summary: branch.description || `Cabang ${branch.branch_name} tersedia dalam jaringan KosHandayani.`,
-    address: branch.address || 'Alamat cabang belum diatur.',
-    access: branch.city || 'Area cabang belum diatur.',
-    units: availableCount > 0 ? `${availableCount} kamar tersedia` : 'Data kamar tersedia belum ada',
-    facilities: facilities.length ? facilities : ['Data fasilitas mengikuti kamar tersedia'],
+    summary: branch.description || t('home.branchSummaryFallback', { name: branch.branch_name }),
+    address: branch.address || t('home.branchAddressUnset'),
+    access: branch.city || t('home.branchAreaUnset'),
+    units: availableCount > 0 ? t('home.branchUnitsAvailable', { count: availableCount }) : t('home.branchUnitsNone'),
+    facilities: facilities.length ? facilities : [t('home.branchFacilitiesFallback')],
   };
 }
 
@@ -140,6 +152,7 @@ function HomepageRoomState({
 }
 
 export default function Page() {
+  const { t } = useLanguage();
   const [apiRooms, setApiRooms] = useState<ApiRoom[]>([]);
   const [apiBranches, setApiBranches] = useState<ApiBranch[]>([]);
   const [branchRooms, setBranchRooms] = useState<ApiRoom[]>([]);
@@ -157,7 +170,6 @@ export default function Page() {
 
       const normalizedKeyword = keyword.trim();
       const data = await getRooms({
-        room_status: 'available',
         limit: 10,
         ...(normalizedKeyword ? { search: normalizedKeyword } : {}),
       });
@@ -165,11 +177,11 @@ export default function Page() {
       setApiRooms(data);
       setActiveSearchKeyword(normalizedKeyword);
     } catch (error) {
-      setRoomsError(error instanceof Error ? error.message : 'Kamar belum dapat dimuat.');
+      setRoomsError(error instanceof Error ? error.message : t('home.errorRoomsTitle'));
     } finally {
       setIsLoadingRooms(false);
     }
-  }, []);
+  }, [t]);
 
   const loadBranches = useCallback(async () => {
     try {
@@ -182,9 +194,9 @@ export default function Page() {
       setApiBranches(branches);
       setBranchRooms(rooms);
     } catch (error) {
-      setBranchesError(error instanceof Error ? error.message : 'Data cabang belum dapat dimuat.');
+      setBranchesError(error instanceof Error ? error.message : t('home.branchesErrorTitle'));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void Promise.resolve().then(() => loadRooms());
@@ -213,14 +225,20 @@ export default function Page() {
     }
   }
 
-  const rooms = useMemo(() => apiRooms.map(mapRoomToCard), [apiRooms]);
+  const branchFallback = t('room.branchUnset');
+  const rooms = useMemo(
+    () => apiRooms.map((room, index) => mapRoomToCard(room, index, branchFallback)),
+    [apiRooms, branchFallback],
+  );
   const homepageBranches = useMemo(
-    () => apiBranches.map((branch, index) => mapBranchToCard(branch, branchRooms, index)),
-    [apiBranches, branchRooms],
+    () => apiBranches.map((branch, index) => mapBranchToCard(branch, branchRooms, index, t)),
+    [apiBranches, branchRooms, t],
   );
   const managedRoomCount = branchRooms.length || apiRooms.length;
   const homepageRooms = useMemo(
-    () => rooms.filter((room) => room.status === 'available').slice(0, 10),
+    () => [...rooms]
+      .sort((a, b) => getAvailabilityRank(a.status) - getAvailabilityRank(b.status))
+      .slice(0, 10),
     [rooms],
   );
 
@@ -773,8 +791,8 @@ export default function Page() {
                 marginBottom: '24px',
               }}
             >
-              Temukan Kamar Kos <br />
-              <span style={{ color: '#006e2f', fontStyle: 'italic' }}>Nyaman Untukmu</span>
+              {t('home.heroTitleLine1')} <br />
+              <span style={{ color: '#006e2f', fontStyle: 'italic' }}>{t('home.heroTitleHighlight')}</span>
             </h1>
             <p
               className="hero-copy"
@@ -787,8 +805,7 @@ export default function Page() {
                 marginBottom: '48px',
               }}
             >
-              Kelola hunian dengan fasilitas dan sistem pembayaran digital yang mudah
-              bersama KosHandayani.
+              {t('home.heroSubtitle')}
             </p>
 
             <form
@@ -815,16 +832,16 @@ export default function Page() {
                       id="homepage-room-search"
                       className="search-input"
                       type="text"
-                      aria-label="Cari kamar tersedia"
+                      aria-label={t('home.searchAria')}
                       value={searchKeyword}
                       onChange={(event) => setSearchKeyword(event.target.value)}
-                      placeholder="Cari kamar atau cabang..."
+                      placeholder={t('home.searchPlaceholder')}
                     />
                     {searchKeyword || activeSearchKeyword ? (
                       <button
                         type="button"
                         className="search-clear-button"
-                        aria-label="Hapus pencarian"
+                        aria-label={t('home.clearSearch')}
                         onClick={clearSearch}
                       >
                         <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>close</span>
@@ -856,7 +873,7 @@ export default function Page() {
                   transition: 'all 0.2s',
                 }}
               >
-                Cari
+                {t('home.searchCta')}
               </button>
             </form>
           </div>
@@ -873,31 +890,31 @@ export default function Page() {
                   letterSpacing: '-0.025em',
                 }}
               >
-                Kamar Tersedia
+                {t('home.roomsHeading')}
               </h2>
               <p style={{ color: '#3d4a3d', marginTop: '8px' }}>
                 {activeSearchKeyword
-                  ? `Hasil pencarian dari "${activeSearchKeyword}".`
-                  : 'Daftar kamar kos terbaik yang siap kamu huni hari ini.'}
+                  ? t('home.roomsSearchResult', { keyword: activeSearchKeyword })
+                  : t('home.roomsSubtitle')}
               </p>
             </div>
             <div className="view-toggle" style={{ color: '#3d4a3d', fontSize: '0.875rem', fontWeight: 700 }}>
-              Geser untuk melihat 10 kamar pilihan
+              {t('home.roomsHint')}
             </div>
           </div>
 
           {isLoadingRooms ? (
             <HomepageRoomState
               icon="progress_activity"
-              title="Memuat kamar"
-              description="Mengambil daftar kamar tersedia terbaru."
+              title={t('home.loadingRoomsTitle')}
+              description={t('home.loadingRoomsDesc')}
               spinning
             />
           ) : roomsError ? (
             <HomepageRoomState
               icon="error"
-              title="Kamar belum dapat dimuat"
-              description={`${roomsError}. Silakan coba lagi atau hubungi pengelola jika masalah berlanjut.`}
+              title={t('home.errorRoomsTitle')}
+              description={t('home.errorRoomsDesc', { error: roomsError })}
               tone="error"
             />
           ) : homepageRooms.length > 0 ? (
@@ -918,10 +935,10 @@ export default function Page() {
           ) : (
             <HomepageRoomState
               icon="search_off"
-              title={activeSearchKeyword ? 'Kamar tidak ditemukan' : 'Belum ada kamar tersedia'}
+              title={activeSearchKeyword ? t('home.emptySearchTitle') : t('home.emptyRoomsTitle')}
               description={activeSearchKeyword
-                ? `Tidak ada kamar yang cocok dengan pencarian "${activeSearchKeyword}". Coba kata kunci lain.`
-                : 'Kamar tersedia akan tampil otomatis setelah data kamar siap dipublikasikan.'}
+                ? t('home.emptySearchDesc', { keyword: activeSearchKeyword })
+                : t('home.emptyRoomsDesc')}
             />
           )}
 
@@ -953,7 +970,7 @@ export default function Page() {
                 e.currentTarget.style.backgroundColor = '#e7eeff';
               }}
             >
-              Lihat Kamar Lainnya
+              {t('home.seeMoreRooms')}
               <span className="material-symbols-outlined">arrow_forward</span>
             </Link>
           </div>
@@ -970,25 +987,25 @@ export default function Page() {
                 marginBottom: '12px',
               }}
             >
-              Informasi Cabang
+              {t('home.branchesHeading')}
             </h2>
             <p style={{ color: '#3d4a3d', maxWidth: '42rem' }}>
-              Lihat detail masing-masing cabang KosHandayani dengan lokasi strategis dan fasilitas nyaman.
+              {t('home.branchesSubtitle')}
             </p>
           </div>
 
           {branchesError ? (
             <HomepageRoomState
               icon="apartment"
-              title="Data cabang belum dapat dimuat"
-              description={`${branchesError}. Informasi cabang akan tampil otomatis setelah data tersedia.`}
+              title={t('home.branchesErrorTitle')}
+              description={t('home.branchesErrorDesc', { error: branchesError })}
               tone="error"
             />
           ) : homepageBranches.length === 0 ? (
             <HomepageRoomState
               icon="apartment"
-              title="Belum ada cabang terdaftar"
-              description="Informasi cabang akan tampil otomatis setelah data cabang tersedia dari sistem."
+              title={t('home.branchesEmptyTitle')}
+              description={t('home.branchesEmptyDesc')}
             />
           ) : (
           <div className="branch-grid">
@@ -1013,14 +1030,14 @@ export default function Page() {
                     <div className="branch-meta-card">
                       <span className="material-symbols-outlined">map</span>
                       <div>
-                        <p className="branch-meta-label">Alamat</p>
+                        <p className="branch-meta-label">{t('home.branchAddressLabel')}</p>
                         <p className="branch-meta-value">{branch.address}</p>
                       </div>
                     </div>
                     <div className="branch-meta-card">
                       <span className="material-symbols-outlined">directions_bus</span>
                       <div>
-                        <p className="branch-meta-label">Area</p>
+                        <p className="branch-meta-label">{t('home.branchAreaLabel')}</p>
                         <p className="branch-meta-value">{branch.access}</p>
                       </div>
                     </div>
@@ -1037,7 +1054,7 @@ export default function Page() {
 
                   <div className="branch-card-actions">
                     <a className="branch-card-action" href="#kamar-tersedia">
-                      Lihat kamar cabang ini
+                      {t('home.branchViewRooms')}
                       <span className="material-symbols-outlined" style={{ fontSize: 18 }}>arrow_forward</span>
                     </a>
                     {branch.mapsUrl ? (
@@ -1047,7 +1064,7 @@ export default function Page() {
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Lihat di Google Maps
+                        {t('home.branchViewMaps')}
                         <span className="material-symbols-outlined" style={{ fontSize: 18 }}>open_in_new</span>
                       </a>
                     ) : null}
@@ -1109,12 +1126,12 @@ export default function Page() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#006e2f', marginBottom: '8px' }}>
                   <span className="material-symbols-outlined">verified_user</span>
-                  <span style={{ fontWeight: 700, fontSize: '0.875rem' }}>Terpercaya</span>
+                  <span style={{ fontWeight: 700, fontSize: '0.875rem' }}>{t('home.trustedTitle')}</span>
                 </div>
                 <p style={{ fontSize: '0.75rem', color: '#3d4a3d' }}>
                   {managedRoomCount > 0
-                    ? `Mengelola ${managedRoomCount} unit kamar kos aktif di sistem.`
-                    : 'Mengelola data kamar kos aktif di sistem.'}
+                    ? t('home.trustedDescCount', { count: managedRoomCount })
+                    : t('home.trustedDescFallback')}
                 </p>
               </div>
             </div>
@@ -1129,7 +1146,7 @@ export default function Page() {
                   lineHeight: 1.2,
                 }}
               >
-                Pengalaman Sewa Kos Terbaik!
+                {t('home.featuresHeading')}
               </h2>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -1151,10 +1168,9 @@ export default function Page() {
                     <span className="material-symbols-outlined">payments</span>
                   </div>
                   <div>
-                    <h4 style={{ fontWeight: 700, fontSize: '1.125rem' }}>Pembayaran Digital</h4>
+                    <h4 style={{ fontWeight: 700, fontSize: '1.125rem' }}>{t('home.feature1Title')}</h4>
                     <p style={{ color: '#3d4a3d' }}>
-                      Bayar tagihan bulanan langsung dari aplikasi dengan berbagai metode pembayaran
-                      aman.
+                      {t('home.feature1Desc')}
                     </p>
                   </div>
                 </div>
@@ -1177,10 +1193,9 @@ export default function Page() {
                     <span className="material-symbols-outlined">assignment_turned_in</span>
                   </div>
                   <div>
-                    <h4 style={{ fontWeight: 700, fontSize: '1.125rem' }}>Pengajuan Sewa Online</h4>
+                    <h4 style={{ fontWeight: 700, fontSize: '1.125rem' }}>{t('home.feature2Title')}</h4>
                     <p style={{ color: '#3d4a3d' }}>
-                      Pilih kamar, kirim pengajuan sewa, dan unggah dokumen identitas langsung dari
-                      aplikasi.
+                      {t('home.feature2Desc')}
                     </p>
                   </div>
                 </div>
@@ -1203,10 +1218,9 @@ export default function Page() {
                     <span className="material-symbols-outlined">receipt_long</span>
                   </div>
                   <div>
-                    <h4 style={{ fontWeight: 700, fontSize: '1.125rem' }}>Tagihan & Riwayat</h4>
+                    <h4 style={{ fontWeight: 700, fontSize: '1.125rem' }}>{t('home.feature3Title')}</h4>
                     <p style={{ color: '#3d4a3d' }}>
-                      Pantau tagihan aktif, status pembayaran, dan riwayat pembayaran sewa dalam satu
-                      tempat.
+                      {t('home.feature3Desc')}
                     </p>
                   </div>
                 </div>
@@ -1255,7 +1269,7 @@ export default function Page() {
                 textDecoration: 'none',
               }}
             >
-              Tentang Kami
+              {t('common.aboutUs')}
             </span>
             <span
               style={{
@@ -1264,7 +1278,7 @@ export default function Page() {
                 textDecoration: 'none',
               }}
             >
-              Syarat &amp; Ketentuan
+              {t('common.terms')}
             </span>
             <span
               style={{
@@ -1273,11 +1287,11 @@ export default function Page() {
                 textDecoration: 'none',
               }}
             >
-              Kebijakan Privasi
+              {t('common.privacy')}
             </span>
           </div>
           <p style={{ fontSize: '0.75rem', color: '#708090', textAlign: 'center', fontFamily: 'var(--font-manrope), Manrope, sans-serif' }}>
-            &copy; 2026 KosHandayani. Pengelolaan kos digital.
+            {t('common.footerCopyright')}
           </p>
         </div>
       </footer>

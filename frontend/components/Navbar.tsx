@@ -104,7 +104,7 @@ export default function Navbar() {
                 className="absolute right-0 top-full mt-2 w-64 rounded-lg bg-white border border-slate-100 shadow-xl py-2 overflow-hidden"
               >
                 <div className="px-4 py-3 border-b border-slate-100">
-                  <p className="text-sm font-bold text-slate-800 truncate">{user.full_name || 'Pengguna'}</p>
+                  <p className="text-sm font-bold text-slate-800 truncate">{user.full_name || t('common.user')}</p>
                   <p className="text-xs text-slate-500 truncate">{user.email}</p>
                 </div>
                 <Link

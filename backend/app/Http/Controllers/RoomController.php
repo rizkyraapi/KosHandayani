@@ -46,6 +46,7 @@ class RoomController extends Controller
             ->when($request->filled('price_max'), fn ($query) => $query->where('price', '<=', $request->integer('price_max')))
             ->when($request->filled('exclude_id'), fn ($query) => $query->where('id', '!=', $request->integer('exclude_id')))
             ->when($request->filled('limit'), fn ($query) => $query->limit(min($request->integer('limit'), 24)))
+            ->orderByRaw("CASE WHEN room_status = 'available' AND is_available = 1 THEN 0 WHEN room_status = 'maintenance' THEN 1 ELSE 2 END ASC")
             ->orderByDesc('id')
             ->get()
             ->map(fn (Room $room) => $this->formatRoom($room, false));

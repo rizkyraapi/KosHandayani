@@ -755,7 +755,7 @@ function BillingEmptyState() {
           letterSpacing: '-0.04em',
         }}
       >
-        Tidak ada tagihan saat ini
+        {t('tenant.billing.emptyTitle')}
       </h3>
       <p
         style={{
@@ -766,7 +766,7 @@ function BillingEmptyState() {
           fontSize: '0.95rem',
         }}
       >
-        Semua tagihan aktif sudah dibayar. Jika ada pembayaran baru atau perpanjangan sewa, tagihan akan muncul otomatis di halaman ini.
+        {t('tenant.billing.emptyDescription')}
       </p>
       <div
         style={{
@@ -853,7 +853,7 @@ function BillingErrorState({ message, onRetry }: { message: string; onRetry: () 
         </span>
         <div>
           <h3 style={{ margin: 0, fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: '1.25rem', fontWeight: 900, color: '#111c2d' }}>
-            Gagal memuat tagihan
+            {t('tenant.billing.loadFailedTitle')}
           </h3>
           <p style={{ margin: '0.5rem 0 0', color: '#3d4a3d', lineHeight: 1.7 }}>{message}</p>
           <button
@@ -880,6 +880,8 @@ function BillingErrorState({ message, onRetry }: { message: string; onRetry: () 
 }
 
 function MobileNav() {
+  const { t } = useLanguage();
+
   return (
     <nav
       style={{
@@ -911,7 +913,7 @@ function MobileNav() {
         }}
       >
         <Icon name="home" />
-        <span style={{ fontSize: '0.625rem', fontWeight: 500 }}>Beranda</span>
+        <span style={{ fontSize: '0.625rem', fontWeight: 500 }}>{t('tenant.billing.navHome')}</span>
       </Link>
 
       <Link
@@ -928,7 +930,7 @@ function MobileNav() {
         }}
       >
         <Icon name="request_quote" filled />
-        <span style={{ fontSize: '0.625rem', fontWeight: 700 }}>Tagihan</span>
+        <span style={{ fontSize: '0.625rem', fontWeight: 700 }}>{t('tenant.billing.navBill')}</span>
       </Link>
 
       <div style={{ marginTop: '-2.5rem' }}>
@@ -967,7 +969,7 @@ function MobileNav() {
         }}
       >
         <Icon name="history" />
-        <span style={{ fontSize: '0.625rem', fontWeight: 500 }}>Riwayat</span>
+        <span style={{ fontSize: '0.625rem', fontWeight: 500 }}>{t('tenant.billing.navHistory')}</span>
       </Link>
 
       <Link
@@ -984,7 +986,7 @@ function MobileNav() {
         }}
       >
         <Icon name="account_circle" />
-        <span style={{ fontSize: '0.625rem', fontWeight: 500 }}>Profil</span>
+        <span style={{ fontSize: '0.625rem', fontWeight: 500 }}>{t('tenant.billing.navProfile')}</span>
       </Link>
     </nav>
   );
@@ -1249,10 +1251,10 @@ export default function Page() {
           }}
         >
           <p style={{ fontFamily: 'var(--font-manrope), Manrope, sans-serif', fontSize: '0.75rem', color: '#64748b' }}>
-            © 2026 KosHandayani. Pengelolaan kos digital.
+            {t('common.footerCopyright')}
           </p>
           <div style={{ display: 'flex', gap: '2rem' }}>
-            {['Tentang Kami', 'Syarat & Ketentuan', 'Kebijakan Privasi'].map((link) => (
+            {[t('common.aboutUs'), t('common.terms'), t('common.privacy')].map((link) => (
               <span
                 key={link}
                 style={{

@@ -16,6 +16,7 @@ export type AuthUser = {
   email: string;
   role: UserRole;
   whatsapp?: string | null;
+  gender?: 'male' | 'female' | null;
   pekerjaan?: string | null;
   address?: string | null;
   profile_completed: boolean;
@@ -59,6 +60,7 @@ type ApiUser = {
   role: unknown;
   whatsapp?: string | null;
   phone?: string | null;
+  gender?: 'male' | 'female' | null;
   pekerjaan?: string | null;
   job?: string | null;
   address?: string | null;
@@ -114,6 +116,7 @@ function normalizeUser(user?: ApiUser): AuthUser {
     email: user.email,
     role: user.role,
     whatsapp: user.whatsapp ?? user.phone ?? null,
+    gender: user.gender === 'male' || user.gender === 'female' ? user.gender : null,
     pekerjaan: user.pekerjaan ?? user.job ?? null,
     address: user.address ?? null,
     profile_completed: Boolean(user.profile_completed),
